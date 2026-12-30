@@ -234,6 +234,15 @@
   isolation: isolate;
 }
 
+/* Clips the rows box when only some hours show (visibleHours). */
+.timetable__rows-window {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
 .timetable__rows {
   position: relative;
   cursor: pointer;

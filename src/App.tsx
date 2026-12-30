@@ -89,7 +89,15 @@ function loadFullWidth(): number | null {
  * (just narrow enough for "30 mins" to read "30") at half the screen or
  * less, and in between the two, a smooth blend — so shrinking the window
  * gradually narrows the panel, and snapping to half screen lands on it. */
+/** A phone held sideways (iPhone 13 Pro: 844 x 390): its own layout
+ * (App.css) — a half-width Time Box showing 11 hours around now. */
+const PHONE_LANDSCAPE = "(orientation: landscape) and (max-height: 500px)";
+const PHONE_TIMEBOX_WIDTH = 170;
+const PHONE_VISIBLE_HOURS = 11;
+const isPhoneLandscape = () => window.matchMedia?.(PHONE_LANDSCAPE).matches ?? false;
+
 function widthForWindow(): number {
+  if (isPhoneLandscape()) return PHONE_TIMEBOX_WIDTH;
   const full = loadFullWidth() ?? TIMEBOX_MAX_WIDTH;
   if (isFullWindow()) return full;
   const half = window.screen.availWidth / 2;
@@ -106,6 +114,8 @@ function App() {
   // decides when minimized mode activates; the rendered panel width is
   // always derived from it, never stored separately.
   const [timeboxRawWidth, setTimeboxRawWidth] = useState(widthForWindow);
+  // Turning the phone re-lays the page out (see the resize listener below).
+  const [phoneLandscape, setPhoneLandscape] = useState(isPhoneLandscape);
   // The Time Box panel put away (see the corner ┛ buttons).
   const [timeboxHidden, setTimeboxHidden] = useState(false);
 
@@ -128,6 +138,7 @@ function App() {
     const onResize = () => {
       const w = widthForWindow();
       setTimeboxRawWidth(w);
+      setPhoneLandscape(isPhoneLandscape());
     };
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
@@ -458,6 +469,7 @@ function App() {
           <Timetable
             day={day}
             settings={effectiveSettings}
+            visibleHours={phoneLandscape ? PHONE_VISIBLE_HOURS : undefined}
             onSettingsChange={updateDaySettings}
             onApplySettingsToAll={applySettingsAsDefault}
             eventColorIntensity={globalSettings.eventColorIntensity}

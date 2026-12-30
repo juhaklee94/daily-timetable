@@ -32,6 +32,10 @@ import "./Timetable.css";
 interface Props {
   day: DayData;
   settings: TimetableSettings;
+  /** Show only this many hour rows (a phone held sideways): today, the
+   * hour now with the hours around it; another day, from its start. The
+   * rest of the day is still there, just out of view. */
+  visibleHours?: number;
   onSettingsChange: (settings: TimetableSettings) => void;
   /** [기본적용] — make `settings` the default (past days with records keep theirs). */
   onApplySettingsToAll: (settings: TimetableSettings) => void;
@@ -133,6 +137,7 @@ function isEditableTarget(target: EventTarget | null): boolean {
 export function Timetable({
   day,
   settings,
+  visibleHours,
   onSettingsChange,
   onApplySettingsToAll,
   eventColorIntensity,
@@ -526,6 +531,21 @@ export function Timetable({
   const rangeEnd = slots[slots.length - 1]?.end ?? 0;
   const showNowLine = isToday && nowExt >= rangeStart && nowExt <= rangeEnd && rangeEnd > rangeStart;
   const nowLineTopPercent = showNowLine ? ((nowExt - rangeStart) / (rangeEnd - rangeStart)) * 100 : 0;
+
+  // visibleHours: the rows box grows to rows/visibleHours of the window
+  // and slides up so the hour now sits in the middle (5 before, 5 after
+  // for 11) — kept inside the day at its start and end.
+  const windowRows = visibleHours && rows.length > visibleHours ? visibleHours : null;
+  let rowsStyle: React.CSSProperties | undefined;
+  if (windowRows) {
+    const nowRow = showNowLine ? Math.min(rows.length - 1, Math.floor((nowExt - rangeStart) / 60)) : 0;
+    const first = Math.max(0, Math.min(rows.length - windowRows, nowRow - Math.floor(windowRows / 2)));
+    rowsStyle = {
+      flex: "none",
+      height: `${(rows.length / windowRows) * 100}%`,
+      transform: `translateY(-${(first / rows.length) * 100}%)`,
+    };
+  }
 
   // While the editor is open for a brand-new (not-yet-saved) event, show its
   // slot range as a preview so the "temporary event" reads as one thing.
@@ -1403,7 +1423,8 @@ export function Timetable({
           )}
         </div>
         )}
-        <div className="timetable__rows">
+        <div className="timetable__rows-window">
+        <div className="timetable__rows" style={rowsStyle}>
           {rows.map((row) => (
             <div className="timetable__row" key={row.hourLabel + row.slotIndices[0]}>
               <div className="timetable__hour-label">
@@ -1506,6 +1527,7 @@ export function Timetable({
               <span className="timetable__now-line-track" />
             </div>
           )}
+        </div>
         </div>
       </div>
 

@@ -375,4 +375,9 @@
     padding: 0 8px;
     gap: 6px;
   }
+
+  /* No ⚙ / 되돌리기 row: the phone only shows the Time Box. */
+  .timetable__header {
+    display: none;
+  }
 }

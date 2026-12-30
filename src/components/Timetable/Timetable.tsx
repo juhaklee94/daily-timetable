@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { DayData, EventItem, TimetableSettings } from "../../types";
 import {
   formatHHmm,
@@ -32,9 +32,9 @@ import "./Timetable.css";
 interface Props {
   day: DayData;
   settings: TimetableSettings;
-  /** Show only this many hour rows (a phone held sideways): today, the
-   * hour now with the hours around it; another day, from its start. The
-   * rest of the day is still there, just out of view. */
+  /** A phone held sideways — display only: this many hour rows fill the
+   * table (today: the hour now in the middle; another day: its first
+   * hours), a swipe scrolls to the rest, and nothing can be edited. */
   visibleHours?: number;
   onSettingsChange: (settings: TimetableSettings) => void;
   /** [기본적용] — make `settings` the default (past days with records keep theirs). */
@@ -532,20 +532,30 @@ export function Timetable({
   const showNowLine = isToday && nowExt >= rangeStart && nowExt <= rangeEnd && rangeEnd > rangeStart;
   const nowLineTopPercent = showNowLine ? ((nowExt - rangeStart) / (rangeEnd - rangeStart)) * 100 : 0;
 
-  // visibleHours: the rows box grows to rows/visibleHours of the window
-  // and slides up so the hour now sits in the middle (5 before, 5 after
-  // for 11) — kept inside the day at its start and end.
+  // visibleHours: the rows box is rows/visibleHours times the window's
+  // height and scrolls inside it; it starts with the hour now in the
+  // middle (5 before, 5 after for 11), and comes back there each hour.
   const windowRows = visibleHours && rows.length > visibleHours ? visibleHours : null;
-  let rowsStyle: React.CSSProperties | undefined;
-  if (windowRows) {
-    const nowRow = showNowLine ? Math.min(rows.length - 1, Math.floor((nowExt - rangeStart) / 60)) : 0;
-    const first = Math.max(0, Math.min(rows.length - windowRows, nowRow - Math.floor(windowRows / 2)));
-    rowsStyle = {
-      flex: "none",
-      height: `${(rows.length / windowRows) * 100}%`,
-      transform: `translateY(-${(first / rows.length) * 100}%)`,
-    };
-  }
+  const rowsStyle: React.CSSProperties | undefined = windowRows
+    ? { flex: "none", height: `${(rows.length / windowRows) * 100}%` }
+    : undefined;
+  const centerRow = showNowLine ? Math.min(rows.length - 1, Math.floor((nowExt - rangeStart) / 60)) : 0;
+  const rowsWindowRef = useRef<HTMLDivElement>(null);
+  // Hours out of view above / below: shown as a ▲ / ▼ at that edge.
+  const [moreHours, setMoreHours] = useState({ above: false, below: false });
+  const updateMoreHours = useCallback(() => {
+    const el = rowsWindowRef.current;
+    if (!el) return;
+    const above = el.scrollTop > 1;
+    const below = el.scrollTop + el.clientHeight < el.scrollHeight - 1;
+    setMoreHours((prev) => (prev.above === above && prev.below === below ? prev : { above, below }));
+  }, []);
+  useLayoutEffect(() => {
+    const el = rowsWindowRef.current;
+    if (!el || !windowRows) return;
+    el.scrollTop = (centerRow - Math.floor(windowRows / 2)) * (el.scrollHeight / rows.length);
+    updateMoreHours();
+  }, [windowRows, centerRow, rows.length, day.date, updateMoreHours]);
 
   // While the editor is open for a brand-new (not-yet-saved) event, show its
   // slot range as a preview so the "temporary event" reads as one thing.
@@ -1423,7 +1433,12 @@ export function Timetable({
           )}
         </div>
         )}
-        <div className="timetable__rows-window">
+        <div className="timetable__rows-frame">
+        <div
+          className={"timetable__rows-window" + (windowRows ? " is-display" : "")}
+          ref={rowsWindowRef}
+          onScroll={windowRows ? updateMoreHours : undefined}
+        >
         <div className="timetable__rows" style={rowsStyle}>
           {rows.map((row) => (
             <div className="timetable__row" key={row.hourLabel + row.slotIndices[0]}>
@@ -1528,6 +1543,9 @@ export function Timetable({
             </div>
           )}
         </div>
+        </div>
+        {windowRows && moreHours.above && <div className="timetable__more timetable__more--above" aria-hidden="true">▲</div>}
+        {windowRows && moreHours.below && <div className="timetable__more timetable__more--below" aria-hidden="true">▼</div>}
         </div>
       </div>
 

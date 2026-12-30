@@ -234,13 +234,66 @@
   isolation: isolate;
 }
 
-/* Clips the rows box when only some hours show (visibleHours). */
+/* Holds the rows (and, on a phone, the ▲ / ▼ marks over them). */
+.timetable__rows-frame {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
 .timetable__rows-window {
   flex: 1;
   min-height: 0;
   display: flex;
   flex-direction: column;
   overflow: hidden;
+}
+
+/* A phone held sideways (visibleHours): display only — a swipe scrolls
+ * through the day (no scrollbar shown), and taps never reach the events
+ * underneath, so nothing gets dragged or edited. */
+.timetable__rows-window.is-display {
+  overflow-y: auto;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.timetable__rows-window.is-display::-webkit-scrollbar {
+  display: none;
+}
+
+.timetable__rows-window.is-display .timetable__rows {
+  pointer-events: none;
+}
+
+/* More hours above / below the ones in view: a small ▲ / ▼ on a fade at
+ * that edge. */
+.timetable__more {
+  position: absolute;
+  left: var(--hour-col);
+  right: 0;
+  z-index: 5;
+  height: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  color: color-mix(in srgb, var(--color-ink) 60%, transparent);
+  pointer-events: none;
+}
+
+.timetable__more--above {
+  top: 0;
+  background: linear-gradient(to bottom, var(--color-bg), transparent);
+}
+
+.timetable__more--below {
+  bottom: 0;
+  background: linear-gradient(to top, var(--color-bg), transparent);
 }
 
 .timetable__rows {

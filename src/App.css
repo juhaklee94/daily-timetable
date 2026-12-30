@@ -326,10 +326,10 @@
     transform: translateY(-50%);
     left: auto;
     right: 0;
-    width: 80px;
-    max-width: none;
+    /* As wide as its longest line (like on the Mac), so it ends right at
+     * the edge; an empty note's "NOTE" sits at the edge too. */
+    max-width: 110px;
     max-height: calc(2 * 11px * 1.3 + 4px);
-    field-sizing: fixed;
     padding: 2px 0;
     font-size: 11px;
     line-height: 1.3;
@@ -384,6 +384,10 @@
   .memo-box__cell {
     padding: 0 8px;
     gap: 6px;
+  }
+
+  .app-note:placeholder-shown {
+    text-align: right;
   }
 
   /* No ⚙ / 되돌리기 row: the phone only shows the Time Box. */

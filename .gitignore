@@ -33,3 +33,10 @@ coverage
 *.njsproj
 *.sln
 *.sw?
+
+# Personal data and backups never go to GitHub
+*backup*.json
+*-backup-*/
+daily-timetable-data*.json
+Local Storage/
+*.local.json

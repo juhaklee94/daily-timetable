@@ -1,11 +1,12 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { supabase, startSync } from "../../utils/cloudSync";
+import { parseLoginLink } from "../../utils/loginLink";
 import "./AuthGate.css";
 
 /**
  * Shows the app only once someone is signed in and this device has caught
- * up with the cloud. Sign-in is by email: a 6-digit code is sent there and
- * typed back in — no password.
+ * up with the cloud. Sign-in is by email: a sign-in link is sent there
+ * (Supabase's standard Magic Link) — no password.
  */
 export function AuthGate({ children }: { children: ReactNode }) {
   const [state, setState] = useState<"checking" | "signedOut" | "ready">("checking");
@@ -36,37 +37,48 @@ export function AuthGate({ children }: { children: ReactNode }) {
 
 function LoginForm() {
   const [email, setEmail] = useState("");
-  const [code, setCode] = useState("");
+  const [link, setLink] = useState("");
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
 
-  const sendCode = async (e: React.FormEvent) => {
+  const sendLink = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
     setMessage("");
-    const { error } = await supabase.auth.signInWithOtp({ email: email.trim() });
+    const { error } = await supabase.auth.signInWithOtp({
+      email: email.trim(),
+      // Back to this same page, which then picks up the sign-in.
+      options: { emailRedirectTo: window.location.origin + window.location.pathname },
+    });
     setBusy(false);
     if (error) setMessage(error.message);
-    else {
-      setSent(true);
-      setMessage("이메일로 받은 6자리 코드를 입력하세요.");
-    }
+    else setSent(true);
   };
 
-  const verify = async (e: React.FormEvent) => {
+  // For the app opened from the Dock / Home Screen: the email's link
+  // opens in the browser instead, so the link can be pasted in here.
+  const signInWithLink = async (e: React.FormEvent) => {
     e.preventDefault();
+    const parsed = parseLoginLink(link);
+    if (!parsed) {
+      setMessage("메일의 로그인 링크 전체를 붙여넣으세요.");
+      return;
+    }
     setBusy(true);
     setMessage("");
-    const { error } = await supabase.auth.verifyOtp({ email: email.trim(), token: code.trim(), type: "email" });
+    const { error } =
+      "tokenHash" in parsed
+        ? await supabase.auth.verifyOtp({ token_hash: parsed.tokenHash, type: parsed.type })
+        : await supabase.auth.setSession({ access_token: parsed.accessToken, refresh_token: parsed.refreshToken });
     setBusy(false);
     // On success the gate's auth listener takes over.
-    if (error) setMessage("코드가 맞지 않거나 만료됐어요. 다시 시도하세요.");
+    if (error) setMessage("링크가 만료됐거나 이미 쓰였어요. 새 링크를 받으세요.");
   };
 
   return (
     <div className="auth-gate">
-      <form className="auth-gate__box" onSubmit={sent ? verify : sendCode}>
+      <form className="auth-gate__box" onSubmit={sent ? signInWithLink : sendLink}>
         <h1 className="auth-gate__title">Daily Timetable</h1>
         <input
           className="auth-gate__input"
@@ -79,19 +91,23 @@ function LoginForm() {
           required
         />
         {sent && (
-          <input
-            className="auth-gate__input"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            placeholder="6자리 코드"
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
-            autoFocus
-            required
-          />
+          <>
+            <p className="auth-gate__message">
+              이메일로 로그인 링크를 보냈어요. 링크를 누르면 로그인돼요.
+              <br />
+              앱 아이콘으로 열었다면, 링크를 복사해 아래에 붙여넣으세요.
+            </p>
+            <input
+              className="auth-gate__input"
+              placeholder="로그인 링크 붙여넣기"
+              value={link}
+              onChange={(e) => setLink(e.target.value)}
+              required
+            />
+          </>
         )}
         <button className="auth-gate__button" type="submit" disabled={busy}>
-          {sent ? "로그인" : "코드 받기"}
+          {sent ? "링크로 로그인" : "로그인 링크 받기"}
         </button>
         {sent && (
           <button
@@ -99,7 +115,7 @@ function LoginForm() {
             className="auth-gate__link"
             onClick={() => {
               setSent(false);
-              setCode("");
+              setLink("");
               setMessage("");
             }}
           >

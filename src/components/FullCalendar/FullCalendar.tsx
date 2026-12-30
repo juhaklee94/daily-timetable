@@ -7,6 +7,7 @@ import type { DateEvent, DayData } from "../../types";
 import { PRESET_COLORS } from "../../types";
 import { dateToISO, isoToDate, shiftMonth } from "../../utils/time";
 import { dataStore } from "../../utils/storage";
+import { useRemoteChange } from "../../hooks/useRemoteChange";
 import { CHECKED, parseLine } from "../MemoBox/MemoBox";
 import { CalendarEventEditor } from "./CalendarEventEditor";
 import { CalendarDateTitle, CalendarDayNav } from "./CalendarDateTitle";
@@ -134,6 +135,11 @@ export function FullCalendar({
   const [evalTip, setEvalTip] = useState<{ text: string; x: number; y: number; note?: boolean } | null>(null);
   const [sleeps, setSleeps] = useState(() => dataStore.getSleeps());
   const [sleepGoals, setSleepGoals] = useState(() => dataStore.getSleepGoals());
+  // Edited on another device: show it.
+  useRemoteChange((keys) => {
+    if (keys.includes("dtb:sleep")) setSleeps(dataStore.getSleeps());
+    if (keys.includes("dtb:sleepGoals")) setSleepGoals(dataStore.getSleepGoals());
+  });
   // 평가 and 수면 both add the per-week (W1, W2…) column.
   // Bumped after a direct `dataStore` write (any date other than
   // `selectedDate` — see getEvalDayData/cycleEvaluation) purely to force

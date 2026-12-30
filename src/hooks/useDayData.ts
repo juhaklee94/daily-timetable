@@ -3,6 +3,7 @@ import type { DayData, GlobalSettings, TimetableSettings } from "../types";
 import { dataStore } from "../utils/storage";
 import { deriveBig3 } from "../utils/events";
 import { logicalTodayISO } from "../utils/logicalToday";
+import { useRemoteChange } from "./useRemoteChange";
 
 export function useDayData(selectedDate: string) {
   const [day, setDay] = useState<DayData>(() => dataStore.getDay(selectedDate));
@@ -19,6 +20,15 @@ export function useDayData(selectedDate: string) {
     setLoadedDate(selectedDate);
     setDay(dataStore.getDay(selectedDate));
   }
+
+  // Edited on another device: show it. Other days (read straight from
+  // storage by the calendar) show on the re-render this causes.
+  const [, setRemoteTick] = useState(0);
+  useRemoteChange((keys) => {
+    if (keys.includes("dtb:day:" + loadedDate)) setDay(dataStore.getDay(loadedDate));
+    if (keys.includes("dtb:globalSettings")) setGlobalSettings(dataStore.getGlobalSettings());
+    setRemoteTick((t) => t + 1);
+  });
 
   const updateDay = useCallback((updater: (prev: DayData) => DayData) => {
     setDay((prev) => {

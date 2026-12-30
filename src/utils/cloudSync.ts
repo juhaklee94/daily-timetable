@@ -42,6 +42,7 @@ let flushing = false;
 /** A key was changed on this device: save it to the cloud shortly. */
 export function markChanged(key: string) {
   if (!isSyncedKey(key)) return;
+  localWriteAt.set(key, Date.now());
   const pending = readPending();
   pending.add(key);
   writePending(pending);
@@ -94,9 +95,36 @@ async function flush() {
   }
 }
 
+/** Fired on `window` after records changed by another device were
+ * written into this device's storage; `detail` is the list of keys. The
+ * app's hooks re-read just those, so the screen updates in place. */
+export const REMOTE_CHANGE_EVENT = "dtb:remote-change";
+
+/** When this device last changed each key: a cloud copy older than that
+ * is a stale echo of an earlier edit and must not overwrite the newer one. */
+const localWriteAt = new Map<string, number>();
+
+/** Writes cloud rows into local storage (skipping keys with unsent local
+ * edits, and stale copies) and tells the app which keys changed. */
+function applyRemote(rows: { key: string; value: string | null; updated_at?: string }[]): string[] {
+  const pending = readPending();
+  const changed: string[] = [];
+  for (const row of rows) {
+    if (pending.has(row.key) || !isSyncedKey(row.key)) continue;
+    const wroteAt = localWriteAt.get(row.key);
+    if (wroteAt && row.updated_at && Date.parse(row.updated_at) < wroteAt) continue;
+    if (localStorage.getItem(row.key) === row.value) continue;
+    if (row.value === null) localStorage.removeItem(row.key);
+    else localStorage.setItem(row.key, row.value);
+    changed.push(row.key);
+  }
+  if (changed.length) window.dispatchEvent(new CustomEvent(REMOTE_CHANGE_EVENT, { detail: changed }));
+  return changed;
+}
+
 /**
- * Brings this device up to date with the cloud. Returns true if any local
- * record changed (the app then reloads to show it).
+ * Brings this device up to date with the cloud. Returns the keys that
+ * changed here.
  *
  * - Cloud value wins for every key, except keys with an unsent local
  *   change (those go up instead).
@@ -104,54 +132,59 @@ async function flush() {
  *   are uploaded — that's how the existing data moves to the cloud.
  * - A key missing from the cloud is never deleted here.
  */
-export async function pull(): Promise<boolean> {
-  if (!userId) return false;
-  const { data, error } = await supabase.from(TABLE).select("key,value");
+export async function pull(): Promise<string[]> {
+  if (!userId) return [];
+  const { data, error } = await supabase.from(TABLE).select("key,value,updated_at");
   if (error) throw error;
-  const pending = readPending();
   if (data.length === 0) {
+    const pending = readPending();
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i)!;
       if (isSyncedKey(key)) pending.add(key);
     }
     writePending(pending);
     await flush();
-    return false;
+    return [];
   }
-  let changed = false;
-  for (const row of data as { key: string; value: string }[]) {
-    if (pending.has(row.key) || !isSyncedKey(row.key)) continue;
-    if (localStorage.getItem(row.key) !== row.value) {
-      localStorage.setItem(row.key, row.value);
-      changed = true;
-    }
-  }
-  if (pending.size) void flush();
+  const changed = applyRemote(data as { key: string; value: string; updated_at: string }[]);
+  if (readPending().size) void flush();
   return changed;
 }
 
-/** Starts syncing for the signed-in user: an initial pull, then a pull
- * whenever the app comes back to the front (and unsent edits go up when
- * the connection returns). */
+/** Starts syncing for the signed-in user: an initial pull; then every
+ * change saved from another device arrives within about a second
+ * (Supabase Realtime) and shows on screen without a reload; plus a full
+ * pull whenever the app comes back to the front or back online, in case
+ * anything was missed meanwhile. */
 export async function startSync(id: string): Promise<void> {
   userId = id;
   // Waits for the cloud at most START_WAIT_MS (the client retries a
   // failed request for a while): offline or slow, the app opens on this
-  // device's copy, and a late answer that changed something reloads it.
-  const first = pull().catch(() => false);
-  const inTime = await Promise.race([first, new Promise<null>((r) => setTimeout(() => r(null), START_WAIT_MS))]);
-  if (inTime === null) void first.then((changed) => changed && window.location.reload());
-  const refresh = async () => {
+  // device's copy, and a late answer updates the screen when it comes.
+  const first = pull().catch(() => []);
+  await Promise.race([first, new Promise((r) => setTimeout(r, START_WAIT_MS))]);
+
+  supabase
+    .channel("kv-changes")
+    .on("postgres_changes", { event: "*", schema: "public", table: TABLE, filter: `user_id=eq.${id}` }, (payload) => {
+      if (payload.eventType === "DELETE") {
+        const key = (payload.old as { key?: string }).key;
+        if (key) applyRemote([{ key, value: null }]);
+      } else {
+        applyRemote([payload.new as { key: string; value: string; updated_at: string }]);
+      }
+    })
+    .subscribe();
+
+  const refresh = () => {
     if (document.visibilityState !== "visible") return;
-    try {
-      if (await pull()) window.location.reload();
-    } catch {
+    pull().catch(() => {
       /* offline */
-    }
+    });
   };
-  document.addEventListener("visibilitychange", () => void refresh());
+  document.addEventListener("visibilitychange", refresh);
   window.addEventListener("online", () => {
     void flush();
-    void refresh();
+    refresh();
   });
 }

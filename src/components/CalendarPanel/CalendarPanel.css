@@ -1,0 +1,212 @@
+.calendar-panel {
+  padding: 4px 12px;
+  border-top: var(--border-thin);
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  /* Header + weekdays + grid are all fixed/natural-height now (none of
+   * them stretch) — centering this whole block is what makes the actual
+   * top gap (above the header) and bottom gap (below the last date row)
+   * equal, splitting whatever's left over from a 5-week vs 6-week month
+   * evenly on both sides, rather than only ever appearing below. */
+  justify-content: center;
+}
+
+.calendar-panel__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 0;
+  flex-shrink: 0;
+}
+
+.calendar-panel__header-left {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.calendar-panel__header-right {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.calendar-panel__year-wrap {
+  position: relative;
+}
+
+.calendar-panel__year {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-muted);
+  letter-spacing: 0.5px;
+  padding: 2px 4px;
+  border-radius: 3px;
+  white-space: nowrap;
+}
+
+.calendar-panel__year:hover {
+  background: var(--color-line-faint);
+}
+
+.calendar-panel__year-popover {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 20;
+  background: #fff;
+  border: var(--border-thin);
+  padding: 6px;
+  margin-top: 4px;
+}
+
+.calendar-panel__year-popover input {
+  width: 80px;
+  font-size: 16px;
+  border: var(--border-hair);
+  padding: 4px 6px;
+}
+
+.calendar-panel__month {
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.calendar-panel__nav-arrow {
+  font-size: 15px;
+  line-height: 1;
+  color: var(--color-muted);
+  padding: 3px 7px;
+  border-radius: 3px;
+}
+
+.calendar-panel__nav-arrow:hover {
+  color: var(--color-ink);
+  background: var(--color-line-faint);
+}
+
+.calendar-panel__today-btn {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--color-muted);
+  padding: 3px 8px;
+  border: var(--border-hair);
+  border-radius: 10px;
+}
+
+.calendar-panel__today-btn:hover {
+  color: var(--color-ink);
+  background: var(--color-line-faint);
+}
+
+.calendar-panel__weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border-top: var(--border-hair);
+  border-bottom: var(--border-hair);
+  padding: 4px 0;
+  margin-top: 4px;
+  flex-shrink: 0;
+}
+
+.calendar-panel__weekday {
+  text-align: center;
+  font-size: 11px;
+  color: var(--color-muted);
+}
+
+.calendar-panel__weekday.is-weekend {
+  color: #d98a8a;
+}
+
+/* The grid itself uses a FIXED 30px row height (set inline per the
+ * actual week count) rather than stretching to fill all remaining
+ * space — that stretch is what made row spacing change between 5-week
+ * and 6-week months. .calendar-panel__grid-wrap just holds it; the
+ * actual top/bottom balancing happens on .calendar-panel itself
+ * (justify-content:center — see above), which centers the WHOLE
+ * header+weekdays+grid block, not just the grid in isolation. */
+.calendar-panel__grid-wrap {
+  flex-shrink: 0;
+}
+
+.calendar-panel__grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  row-gap: 1px;
+}
+
+.calendar-panel__cell {
+  height: 100%;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.calendar-panel__cell.empty {
+  cursor: default;
+}
+
+.calendar-panel__cell-num {
+  font-size: 12px;
+  color: var(--color-ink);
+  width: 20px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+}
+
+.calendar-panel__cell.is-sun .calendar-panel__cell-num {
+  color: #d98a8a;
+}
+
+.calendar-panel__cell.is-sat .calendar-panel__cell-num {
+  color: #d98a8a;
+}
+
+.calendar-panel__cell.is-today .calendar-panel__cell-num {
+  font-weight: 700;
+}
+
+.calendar-panel__cell.is-selected .calendar-panel__cell-num {
+  border: 2px solid var(--color-red);
+}
+
+/* Opens Full Calendar mode in Panel B — sits directly under the grid,
+ * flush against the panel's own left/right inset (matching the grid's
+ * own width) so it reads as part of the mini calendar, not a floating
+ * extra control. */
+.calendar-panel__open-full {
+  flex-shrink: 0;
+  align-self: center;
+  margin-top: 4px;
+  width: 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--color-muted);
+  border: var(--border-hair);
+  border-radius: 50%;
+}
+
+.calendar-panel__open-full:hover {
+  color: var(--color-ink);
+  background: var(--color-line-faint);
+}

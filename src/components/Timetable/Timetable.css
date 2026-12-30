@@ -1,0 +1,636 @@
+.timetable {
+  /* The table's lines (outline, header rule, event borders — see
+   * EVENT_BORDER in Timetable.tsx): a light gray rather than black. */
+  --color-table-line: #a8a8a8;
+  /* Dragging events around must never select (highlight) text — the hour
+   * numbers, header, titles. Text fields still take a selection (below). */
+  user-select: none;
+  -webkit-user-select: none;
+  /* The hour-label column's width; everything laid out beside it
+   * (grid columns, label layer, elapsed mask, diagonal joins) uses it. */
+  --hour-col: 27.2px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.timetable input,
+.timetable textarea {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+/* Minimized: the hour column is as wide as each of the two time columns. */
+.timetable--compact {
+  --hour-col: calc(100% / 3);
+}
+
+/* The table's top row (inside .timetable__grid): one cell across the
+ * whole width, holding ⚙, 원타이머 and 되돌리기. */
+.timetable__header {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  position: relative;
+  flex-shrink: 0;
+  border-bottom: 1.5px solid var(--color-table-line);
+}
+
+.timetable__gear {
+  font-size: 12px;
+  color: var(--color-muted);
+  padding: 2px 3px;
+}
+
+.timetable__gear:hover {
+  color: var(--color-ink);
+}
+
+/* "원타이머": fills the space between ⚙ and 되돌리기, text centered,
+ * in the gear's gray and size. */
+.timetable__brand {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--color-muted);
+  opacity: 0.3;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.timetable__undo {
+  /* Sits in the header's own normal flex flow (not absolutely positioned
+   * off in the corner of the whole panel) — margin-left:auto pushes it to
+   * the header's right edge, which lines up with the schedule table's own
+   * right margin/padding instead of an arbitrary fixed offset from the
+   * outer panel. Always rendered now (not conditionally mounted) — see
+   * :disabled below for the "nothing to undo yet" state. */
+  margin-left: auto;
+  border: var(--border-thin);
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-size: 11px;
+  padding: 3px 6px;
+  cursor: pointer;
+}
+
+.timetable__undo:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* Icon-only (no "되돌리기" label) once the header is too narrow to fit
+ * the full text — see `headerCompact` in Timetable.tsx. Drops the
+ * button's square border/background entirely and matches the gear
+ * button's own font-size/padding, rather than looking like a boxed
+ * button next to a bare icon. */
+.timetable__undo--icon-only {
+  border: none;
+  background: transparent;
+  font-size: 12px;
+  padding: 2px 3px;
+}
+
+/* left+right (rather than a fixed min-width) so this popup's own width
+ * always tracks the actual Time Box panel width instead of sometimes
+ * being wider than it (overflowing past the panel's right edge on a
+ * narrow panel). Each row below is its own flex with
+ * justify-content:space-between, so as this shrinks, the gap between
+ * the 시작/종료 label and its 07:00/02:00 dropdown is what shrinks first
+ * — exactly the behavior asked for — rather than the dropdowns or
+ * labels themselves getting cramped. */
+.timetable__settings-pop {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 30;
+  background: #fff;
+  border: var(--border-thin);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.timetable__settings-pop label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+/* 시작/종료 — a native <select> styled as a bordered, rounded "button"
+ * per the latest request (button-style time picker instead of free-text
+ * input), rather than appearance:none — keeping the browser's own native
+ * dropdown/list behavior (its own arrow included) intact, just re-skinned. */
+.timetable__time-select {
+  width: 90px;
+  min-width: 0;
+  flex-shrink: 1;
+  border: var(--border-hair);
+  border-radius: 8px;
+  padding: 4px 8px;
+  text-align: center;
+  font-size: 12px;
+  background: #fff;
+  color: var(--color-ink);
+}
+
+.timetable__settings-pop button {
+  border: var(--border-hair);
+  padding: 4px 8px;
+  align-self: flex-end;
+}
+
+/* The 숫자 on/off toggle — stretches full width like the sliders above it
+ * rather than the default settings-pop button's align-self:flex-end, and
+ * fills solid when numbers are on so its state reads at a glance. */
+.timetable__settings-toggle {
+  align-self: stretch;
+  text-align: center;
+  font-weight: 700;
+}
+
+/* 시작/종료 rows on the left, [기본적용] to their right (full height of
+ * both rows) — all inside the popup, never pushed past its edge. */
+.timetable__settings-times-row {
+  display: flex;
+  gap: 8px;
+}
+
+.timetable__settings-times {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* A narrow vertical button: "기본적용" reads top to bottom. Its height is
+ * exactly the 시작/종료 rows' (align-self: stretch) — contain: size keeps
+ * its own text from making the row any taller, so it needs an explicit
+ * width. */
+.timetable__settings-pop .timetable__settings-apply {
+  flex-shrink: 0;
+  align-self: stretch;
+  contain: size;
+  width: 22px;
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  font-size: 11px;
+  line-height: 1;
+  padding: 0;
+}
+
+/* ▼/▲ — shows/hides the option buttons below. */
+.timetable__settings-pop .timetable__settings-expand {
+  align-self: stretch;
+  border: none;
+  padding: 0;
+  font-size: 10px;
+  line-height: 1;
+  color: var(--color-muted);
+}
+
+/* 숫자 / 24H ... — small single-line buttons, two per row; any
+ * added later just continue onto new rows. */
+.timetable__settings-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+
+.timetable__settings-actions > button {
+  white-space: nowrap;
+  padding: 3px 6px;
+  font-size: 11px;
+}
+
+.timetable__settings-toggle[aria-pressed="true"] {
+  background: var(--color-ink);
+  color: #fff;
+}
+
+
+/* Fills all remaining vertical space of the C panel — no internal scroll.
+ * Every row shares that space equally (see .timetable__rows), so all 19
+ * default rows are always visible at once. */
+.timetable__grid {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border: 1.5px solid var(--color-table-line);
+  background: var(--color-bg);
+  touch-action: none;
+  isolation: isolate;
+}
+
+.timetable__rows {
+  position: relative;
+  cursor: pointer;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* One hour per row: the hour label on the left spans the row, and its
+ * two 30-min cells sit one above the other on the right. */
+.timetable__row {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: var(--hour-col) 1fr;
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+}
+
+.timetable__hour-label {
+  cursor: default;
+  grid-row: 1 / span 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  container-type: size;
+  color: var(--color-ink);
+  border-right: var(--border-hair);
+  border-bottom: 1px solid var(--color-line-faint);
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.timetable__hour-label span {
+  /* Fixed 12.5px, only shrinking if a row gets too short for it. */
+  font-size: min(12.5px, 42cqh);
+}
+
+/* The faint grid line (bottom edge) is painted as a background gradient,
+ * not a border: an event's gray outline (real borders, set inline — see
+ * eventCellBorders) then never shares a corner with a differently colored
+ * border, which is what made the browser's diagonal corner joins nick
+ * little light wedges into the gray lines. Drawn from the border box, so
+ * an outline border on the same side covers it. */
+.timetable__cell {
+  grid-column: 2;
+  position: relative;
+  background-image: linear-gradient(to top, var(--color-line-faint) 1px, transparent 1px);
+  background-origin: border-box;
+  overflow: hidden;
+}
+
+/* Only the hour lines show: no faint line under an hour's first
+ * 30-minute cell. */
+.timetable__row > .timetable__cell:nth-child(2):not(.timetable__cell--empty) {
+  background-image: none;
+}
+
+.timetable__row:last-child .timetable__cell,
+.timetable__row:last-child .timetable__hour-label {
+  border-bottom: none;
+}
+
+.timetable__cell--empty {
+  cursor: default;
+  background: repeating-linear-gradient(
+    45deg,
+    var(--color-line-faint),
+    var(--color-line-faint) 3px,
+    transparent 3px,
+    transparent 7px
+  );
+}
+
+/* The drag/resize preview's lines: thin solid white lines around every cell,
+ * each shared side drawn once (the is-preview-* sides, set per cell). */
+.timetable__cell.is-preview::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 0 solid #fff;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.timetable__cell.is-preview-top::before {
+  border-top-width: 1px;
+}
+
+.timetable__cell.is-preview-right::before {
+  border-right-width: 1px;
+}
+
+.timetable__cell.is-preview-bottom::before {
+  border-bottom-width: 1px;
+}
+
+.timetable__cell.is-preview-left::before {
+  border-left-width: 1px;
+}
+
+.timetable__cell.is-selected {
+  box-shadow: inset 0 0 0 999px rgba(0, 0, 0, 0.16);
+}
+
+.timetable__cell.is-cell-selected {
+  background-color: rgba(0, 0, 0, 0.05);
+  box-shadow:
+    inset 1px 0 0 var(--color-line-soft),
+    inset -1px 0 0 var(--color-line-soft);
+}
+
+.timetable__cell.is-cell-selected-top {
+  box-shadow:
+    inset 1px 0 0 var(--color-line-soft),
+    inset -1px 0 0 var(--color-line-soft),
+    inset 0 1px 0 var(--color-line-soft);
+}
+
+.timetable__cell.is-cell-selected-bottom {
+  box-shadow:
+    inset 1px 0 0 var(--color-line-soft),
+    inset -1px 0 0 var(--color-line-soft),
+    inset 0 -1px 0 var(--color-line-soft);
+}
+
+.timetable__cell.is-cell-selected-top.is-cell-selected-bottom {
+  box-shadow: inset 0 0 0 1px var(--color-line-soft);
+}
+
+.timetable__cell-rest {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  right: 0;
+  background: var(--color-gray-event);
+  z-index: 1;
+}
+
+/* Elapsed-time mask — covers the SCHEDULE area only (left:27.2px, same as
+ * the label layer/now-line-track below — NOT the hour-label column,
+ * per an earlier request) from the top down to the current-time line,
+ * in one continuous gray overlay. Uses var(--color-gray-event) — the
+ * app's existing gray preset color — per the latest request to switch
+ * this from red to gray. Scoped to the Time Box only; the current-time
+ * line's own dot/track stay red (var(--color-red)), and every other red
+ * element (main dial, mini dial, BIG highlight) is untouched. */
+.timetable__elapsed-mask {
+  position: absolute;
+  left: var(--hour-col);
+  right: 0;
+  top: 0;
+  background: var(--color-gray-event);
+  opacity: 0.4;
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* Today's elapsed part (above the current-time line): frosted glass
+ * instead — everything behind it (cells, lines, titles) blurred, under a
+ * gray tint as dark as the plain one. A past day keeps the plain gray layer above. */
+.timetable__elapsed-mask--glass {
+  opacity: 1;
+  background: color-mix(in srgb, var(--color-gray-event) 40%, transparent);
+  backdrop-filter: blur(1.5px);
+  -webkit-backdrop-filter: blur(1.5px);
+}
+
+/* Current-time indicator — a thin horizontal line + dot + time label,
+ * crossing the whole table (hour-label column included) as ONE
+ * continuous overlay (never a per-cell fill). transform:translateY(-50%)
+ * centers the line ON its computed top% (a raw `top` would put the
+ * line's OWN top edge there instead of its center). */
+.timetable__now-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  transform: translateY(-50%);
+  pointer-events: none;
+  z-index: 3;
+}
+
+.timetable__now-line-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-red);
+  flex-shrink: 0;
+  /* Centered on the table's left border line (1.5px wide, just outside
+   * this line's left:0): half the dot + half the border. */
+  margin-left: -3.75px;
+}
+
+.timetable__now-line-track {
+  flex: 1;
+  height: 2.25px;
+  background: var(--color-red);
+}
+
+/* Overlay layer for event titles/evaluations: absolutely positioned over
+ * the whole rows area (not any single cell), one label per event, placed
+ * by percentage against the event's full multi-cell bounding box. */
+.timetable__label-layer {
+  position: absolute;
+  top: 0;
+  left: var(--hour-col);
+  right: 0;
+  bottom: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.timetable__event-label {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 0 4px;
+  overflow: hidden;
+}
+
+.timetable__event-label-title {
+  position: relative;
+  z-index: 2;
+  font-weight: 700;
+  color: rgba(0, 0, 0, 0.8);
+  /* Wraps onto a second line when it doesn't fit; past two lines it ends
+   * in "…". Breaks between words, or inside a word too long for a line. */
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  text-align: center;
+  line-height: 1.15;
+}
+
+/* Tagged events (EventItem.tag): a black outline over the event's own
+ * gray one — around a run of back-to-back events with the same tag, one
+ * outline for all. Drawn on the same lines as the cells' borders: their
+ * margins pull them 1px / 1.5px past the column, and each event's top
+ * line is the cell above's 1.5px bottom border. */
+.timetable__tag-group {
+  position: absolute;
+  z-index: 3;
+  left: -1px;
+  right: -1.5px;
+  margin-top: -1.5px;
+  box-sizing: border-box;
+  border: 1.5px solid var(--color-ink);
+  pointer-events: none;
+  /* The outline and its tag slowly blink together, 4.5s cycle: full for
+   * 2.4s, fade 0.8s, hidden for 0.5s, fade back 0.8s. */
+  animation: tag-blink 4.5s ease-in-out infinite;
+}
+
+/* Its tag: a small box sitting on the outline's top edge, at the left
+ * (half above, half below the line). */
+.timetable__event-label-tag {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  left: 8px;
+  transform: translateY(-50%);
+  max-width: calc(100% - 16px);
+  padding: 1px 5px;
+  /* Black, like the outline it sits on. */
+  border: 1px solid var(--color-ink);
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@keyframes tag-blink {
+  0%,
+  53.33% {
+    opacity: 1;
+  }
+  71.11%,
+  82.22% {
+    opacity: 0;
+  }
+}
+
+/* Compact/minimized Time Box: replaces a BIG-tagged event's (hidden)
+ * title with just this small red mark showing its BIG 1/2/3 slot number
+ * (see bigEventOrder in utils/events.ts), so BIG events still stand out
+ * — and stay distinguishable from each other — even though there's no
+ * room for readable text. Non-BIG events get nothing at all in this
+ * layer while compact (see Timetable.tsx). A fixed-size circle (explicit
+ * width/height + border-radius:50%) rather than relying on a text
+ * glyph's own shape, so it's always an even, equal-sided circle
+ * regardless of what's rendered inside it. */
+.timetable__event-label-big-mark {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  box-sizing: border-box;
+  background: var(--color-red);
+  border-radius: 50%;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+/* Hit zones for resizing an event by dragging its edge — intentionally
+ * invisible (no drawn square/handle) per the latest design, but still a
+ * real draggable hot zone anchored to the event's first/last cell. */
+.timetable__resize-handle {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 14px;
+  height: 14px;
+  cursor: ns-resize;
+  z-index: 5;
+  background: transparent;
+  touch-action: none;
+}
+
+.timetable__resize-handle--start {
+  right: auto;
+  bottom: auto;
+  left: 0;
+  top: 0;
+}
+
+/* Edge handles — a thin strip along the top of an event's first cell or
+ * the bottom of its last; the corner handles above sit on top of them. */
+.timetable__resize-handle[class*="--edge-"] {
+  z-index: 4;
+}
+
+.timetable__resize-handle--edge-top,
+.timetable__resize-handle--edge-bottom {
+  left: 0;
+  right: 0;
+  width: auto;
+  height: 6px;
+  cursor: ns-resize;
+}
+
+.timetable__resize-handle--edge-top {
+  top: 0;
+  bottom: auto;
+}
+
+/* Compact/minimized Time Box only — a translucent title preview that
+ * follows the cursor while hovering an event's cells (see Timetable.tsx's
+ * hoverPreview state). Semi-transparent per the request, rather than the
+ * fully opaque .timetable__tooltip style below. */
+.timetable__hover-preview {
+  position: fixed;
+  z-index: 200;
+  /* Horizontally centered directly under the cursor — the inline
+   * `left`/`top` in Timetable.tsx is the cursor's own position, and this
+   * shifts the box left by half its own width so it's centered on that
+   * point rather than starting from it. */
+  transform: translateX(-50%);
+  background: rgba(17, 17, 17, 0.72);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 5px 10px;
+  border-radius: 5px;
+  pointer-events: none;
+  white-space: nowrap;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.timetable__tooltip {
+  position: fixed;
+  z-index: 200;
+  background: var(--color-ink);
+  color: #fff;
+  font-size: 11px;
+  padding: 3px 7px;
+  border-radius: 3px;
+  pointer-events: none;
+  white-space: nowrap;
+}

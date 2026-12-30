@@ -1,0 +1,58 @@
+/* Bottom-left of the Timer panel, left of the MEMO box (MemoBox.css
+ * starts the memo past it): the memo's height, split into 3 lines. */
+.memo-box.big3-box {
+  left: 0;
+  right: auto;
+  width: 150px;
+  /* The memo's full height: 4 x 25px + its 2px border. */
+  height: 102px;
+  box-sizing: border-box;
+  grid-template-columns: 1fr;
+  grid-template-rows: repeat(3, 1fr);
+}
+
+/* One column: no line between columns; only the last row sits on the
+ * outline. */
+.big3-box .memo-box__cell {
+  border-right: none;
+  /* 3px, like the SMALL box's lines (MemoBox.css). */
+  border-bottom: 3px solid var(--color-line-soft);
+}
+
+.big3-box .memo-box__cell:last-child {
+  border-bottom: none;
+}
+
+/* The timer's red as the background, everything on it in white: the
+ * text, the check boxes and the lines between the cells. */
+.memo-box.big3-box {
+  border-color: var(--color-red);
+  background: var(--color-red);
+}
+
+.big3-box .memo-box__cell {
+  border-bottom-color: rgba(255, 255, 255, 0.5);
+  color: #fff;
+  /* Not the SMALL box's gray cells (MemoBox.css): the red shows. */
+  background-color: transparent;
+}
+
+/* White check boxes, the check mark in red on them. */
+.big3-box .memo-box__check {
+  border-color: #fff;
+  background: #fff;
+}
+
+.big3-box .memo-box__check svg {
+  stroke: var(--color-red);
+}
+
+.big3-box .memo-box__placeholder,
+.big3-box .memo-box__text::placeholder {
+  color: rgba(255, 255, 255, 0.7);
+}
+
+/* A checked cell's text fades to a pale white, struck through. */
+.big3-box .memo-box__cell.is-checked .memo-box__text {
+  color: rgba(255, 255, 255, 0.55);
+}

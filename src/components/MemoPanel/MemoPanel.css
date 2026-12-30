@@ -1,0 +1,125 @@
+.memo-panel {
+  border-top: var(--border-thin);
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.memo-panel__section {
+  padding: 14px 18px 8px;
+}
+
+.memo-panel__title {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  margin-bottom: 8px;
+}
+
+.memo-panel__title span {
+  font-weight: 400;
+  color: var(--color-muted);
+  letter-spacing: 0;
+}
+
+.memo-panel__line {
+  display: flex;
+  align-items: center;
+  border-bottom: var(--border-faint);
+  padding: 6px 2px;
+  gap: 8px;
+}
+
+.memo-panel__marker {
+  font-size: 13px;
+  color: var(--color-muted);
+  flex-shrink: 0;
+}
+
+.memo-panel__line--big3 {
+  padding: 10px 2px;
+}
+
+.memo-panel__big3-value {
+  font-size: 21px;
+  font-weight: 700;
+  color: var(--color-red);
+  width: 100%;
+  min-height: 1.2em;
+}
+
+/* .memo-panel__section--grow adds flex-growth ON TOP of the base
+ * .memo-panel__section rule above (both classes are applied together in
+ * the JSX) — it never overrides that rule's padding, so Small Things
+ * inherits the EXACT SAME 18px left/right inset as BIG 3, not a
+ * separately-tuned approximation of it. */
+.memo-panel__section--grow {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* No padding/margin of its own — it fills the section's content box
+ * exactly, so its own left/right edges already equal BIG 3's (inherited
+ * from .memo-panel__section above), and the 4 rows below share the
+ * remaining vertical space equally (flex:1 each). */
+.memo-panel__small-list {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Each row is its own 2-column grid (equal 1fr/1fr columns) with its own
+ * border-bottom — drawn on the ROW, not on either cell, so the line
+ * always spans the row's full width regardless of cell content. flex:1
+ * on every row (not a fixed height) is what keeps all 4 rows equal and
+ * lets them share whatever vertical space Panel A actually has, instead
+ * of a hardcoded pixel height that could overflow or leave a gap. */
+.memo-panel__small-row {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-bottom: var(--border-faint);
+}
+
+/* The center divider — an absolutely-positioned line at the row's own
+ * 50% mark. Because the row has zero horizontal padding of its own (see
+ * .memo-panel__small-list above) and both columns are equal (1fr 1fr),
+ * this 50% mark is exactly the midpoint between BIG 3's own left and
+ * right edges — never off-center regardless of how the row's content
+ * happens to size itself. */
+.memo-panel__small-row::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  background: var(--color-line-faint);
+  pointer-events: none;
+}
+
+.memo-panel__small-cell {
+  display: flex;
+  align-items: center;
+  padding: 0 8px;
+  min-width: 0;
+}
+
+.memo-panel__small-input {
+  border: none;
+  outline: none;
+  background: transparent;
+  width: 100%;
+  font-size: 14px;
+  padding: 2px 2px;
+}
+
+.memo-panel__small-input:focus {
+  background: #fbfbf9;
+}

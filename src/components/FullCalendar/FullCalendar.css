@@ -1,0 +1,1042 @@
+.full-cal {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  padding: 20px;
+  position: relative;
+  /* Lets .full-cal__title scale with the calendar's own width (cqi). */
+  container-type: inline-size;
+}
+
+.full-cal__header {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  /* At least as tall as its tallest control, so the Timer-mode copy
+   * (.full-cal--title-only, title alone) centers the title at the same y. */
+  min-height: 28px;
+}
+
+/* The calendar's left/right white margins (its 20px padding), each one
+ * a full-height button to the previous/next month. Its triangle is
+ * always shown, faint, and darkens on hover. */
+.full-cal__month-edge {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 20px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  color: var(--color-ink);
+  cursor: pointer;
+}
+
+.full-cal__month-edge--prev {
+  left: 0;
+}
+
+.full-cal__month-edge--next {
+  right: 0;
+}
+
+.full-cal__month-edge svg {
+  display: block;
+  width: 10px;
+  height: 12px;
+  fill: currentColor;
+  opacity: 0.3;
+  transition: opacity 0.12s;
+}
+
+.full-cal__month-edge:hover svg {
+  opacity: 0.7;
+}
+
+/* Timer mode's copy of the header (App.tsx): same box as .full-cal so the
+ * title lands at the same spot and scales the same way, but only the
+ * title itself takes clicks. */
+.full-cal--title-only {
+  position: absolute;
+  top: 0;
+  left: 0;
+  /* Full width, so the current time can center across it. */
+  right: 0;
+  height: auto;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.full-cal--title-only .full-cal__title,
+.full-cal--title-only .full-cal__nav {
+  pointer-events: auto;
+}
+
+.full-cal__title-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* "2026 Sep 30" — a button that opens/closes the calendar. A fixed
+ * 15px — it doesn't shrink with the window. */
+.full-cal__title {
+  font-size: 15px;
+  font-weight: 600;
+  /* Never wraps — evaluation mode's summary on the right used to squeeze
+   * this (and the mode button below) onto two lines. */
+  white-space: nowrap;
+  padding: 0;
+  /* 70% ink — the same in Timer and Calendar mode. */
+  color: color-mix(in srgb, var(--color-ink) 70%, transparent);
+  /* Equal-width digits. */
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The title's fixed-width frame (see CalendarDateTitle): every child in
+ * one grid cell, the real date centered over the invisible ghosts. */
+.full-cal__title-fit {
+  display: inline-grid;
+  justify-items: center;
+}
+
+.full-cal__title-fit > * {
+  grid-area: 1 / 1;
+}
+
+.full-cal__title-ghost {
+  visibility: hidden;
+  white-space: nowrap;
+}
+
+/* The day number ("30") in red. */
+.full-cal__title-day {
+  color: var(--color-red);
+}
+
+/* The weekday ("(Sat)") in gray, every day. */
+.full-cal__title-weekday {
+  color: var(--color-muted);
+}
+
+/* The date with ‹ Today › under it, centered on the date. */
+.full-cal__title-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25em;
+  font-size: 18px;
+}
+
+/* Zero-width and centered, so a nav wider than the date spills out evenly
+ * on both sides instead of widening the stack (which would push the date
+ * off its left edge). */
+.full-cal__title-stack .full-cal__nav {
+  width: 0;
+  justify-content: center;
+}
+
+/* Timer mode: the date and ‹ Today ›, padded out to the size the boxes
+ * across the panel key off. The negative margin cancels the padding, so
+ * the text stays at exactly the spot (and size) it has in Calendar mode. */
+/* Timer mode: the date and ‹ Today ›, padded out to the size the boxes
+ * across the panel key off. The negative margin cancels the padding, so
+ * the text stays at exactly the spot (and size) it has in Calendar mode. */
+.full-cal--title-only .full-cal__title-stack {
+  /* No box of its own (no background or shadow) — the padding just keeps
+   * the measured size the MEMO and time-bar boxes key off (see App.tsx). */
+  padding: 6px 10px;
+  margin: -6px -10px;
+}
+
+/* Calendar mode: the date left, PLAN / BIG / SLEEP centered in the
+ * header (where Timer mode's current time sits). Equal side columns
+ * keep it centered; on a narrow panel the date's column grows instead,
+ * pushing the buttons right rather than over the date. */
+.full-cal:not(.full-cal--title-only) .full-cal__title-group {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+}
+
+.full-cal:not(.full-cal--title-only) .full-cal__title-stack {
+  justify-self: start;
+}
+
+.full-cal__mode-group {
+  display: flex;
+  gap: 16px;
+  /* 15px right of the header's center. */
+  position: relative;
+  left: 15px;
+}
+
+/* 일정 / 평가: the current mode's button is filled; the other is a bare,
+ * muted label until hovered. */
+.full-cal__mode-toggle-btn {
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--color-muted);
+  background: transparent;
+  padding: 4px 12px;
+  border-radius: 8px;
+}
+
+.full-cal__mode-toggle-btn:hover {
+  background: var(--color-line-faint);
+}
+
+.full-cal__mode-toggle-btn.is-active {
+  color: var(--color-ink);
+  background: var(--color-line-faint);
+}
+
+.full-cal__mode-toggle-btn.is-active:hover {
+  background: var(--color-line-soft);
+}
+
+
+/* ‹ ○ › — sized in em off the same font size as the date title
+ * (.full-cal__title) so the group keeps its proportion to the date at
+ * any width. */
+/* align-items: stretch — the ‹ › boxes take the Today box's height. */
+.full-cal__nav {
+  display: flex;
+  align-items: stretch;
+  gap: 0.111em; /* 2px at the 18px date size */
+  font-size: 18px;
+  /* Faded like the date — the same in Timer and Calendar mode. */
+  opacity: 0.7;
+}
+
+/* Buttons are exactly their symbol's size (no padding) — the SVG fills
+ * the whole button. All three are 80% of the date digits' height (0.64em
+ * of the same font size — buttons don't inherit font-size by default),
+ * centered on the digits. */
+.full-cal__nav-arrow,
+.full-cal__today-btn {
+  display: flex;
+  font-size: inherit;
+  padding: 0;
+  color: var(--color-muted);
+  border-radius: 2px;
+}
+
+.full-cal__nav-arrow svg {
+  display: block;
+  height: 0.64em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.full-cal__nav-arrow svg {
+  width: 0.384em;
+  stroke-width: 1;
+}
+
+/* ‹ › — no border; the same height as Today (via the nav's stretch). The
+ * rounded corners show on hover. */
+.full-cal__nav-arrow {
+  align-items: center;
+  padding: 0 0.22em;
+  border-radius: 0.35em;
+}
+
+/* "Today" — small black text between the arrows, no border; padding and
+ * radius (shown on hover) in em so it scales with the date. */
+.full-cal__today-btn {
+  align-items: center;
+  font-size: 0.7em;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--color-ink);
+  padding: 0.28em 0.2em 0.12em; /* ~3.5px top, ~2.5px sides, ~1.5px bottom at Today's ~12.5px */
+  border-radius: 0.5em;
+}
+
+.full-cal__nav-arrow:hover {
+  color: var(--color-ink);
+  background: var(--color-line-faint);
+}
+
+.full-cal__today-btn:hover {
+  color: var(--color-ink);
+  background: var(--color-line-faint);
+}
+
+.full-cal__weekdays {
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border-top: var(--border-thin);
+  border-bottom: var(--border-hair);
+  padding: 4px 0;
+}
+
+.full-cal__weekday {
+  text-align: center;
+  font-size: 14px;
+  color: var(--color-muted);
+}
+
+.full-cal__weekday.is-weekend {
+  color: #d98a8a;
+}
+
+.full-cal__weeks {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.full-cal__week {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border-bottom: var(--border-hair);
+  position: relative;
+  /* A content-sized .full-cal__eval-list (align-self: start, below)
+   * that ends up taller than this week's own row still needs somewhere
+   * to go — without this, it spills past this row's bottom edge into
+   * the NEXT week's row rendered right below it (a real bug reported
+   * against evaluation mode: a long BIG 3 list visually covered the
+   * next row's date numbers). Clipping here means a too-tall list gets
+   * cut off at this row's own boundary instead, which is a far less
+   * confusing failure than bleeding into a different date's row. */
+  overflow: hidden;
+}
+
+.full-cal__day-bg {
+  position: relative;
+  grid-row: 1 / -1;
+  min-width: 0;
+  min-height: 0;
+  cursor: pointer;
+  user-select: none;
+}
+
+/* Days from the previous/next month: gray (the page color around the
+ * panels). */
+.full-cal__day-bg.is-outside {
+  background: var(--color-page-dim);
+}
+
+.full-cal__day-bg.is-outside .full-cal__day-num {
+  color: var(--color-muted);
+}
+
+
+/* Day numbers sit at the cell's top-right: ~6px of visible space above
+ * the digits (the line box already leaves ~3px over them) and ~5px to
+ * the column line on the right (which takes the cell's last 1px). */
+.full-cal__day-num {
+  grid-row: 1;
+  display: block;
+  font-size: 16px;
+  font-weight: 500;
+  padding: 3px 6px 0 4px;
+  text-align: right;
+  pointer-events: none;
+}
+
+/* A day with a NOTE: a small note mark at the cell's top-left, level
+ * with the day number; hovering it shows the note (.full-cal__tip--note). */
+.full-cal__note-mark {
+  position: absolute;
+  top: 6px;
+  left: 5px;
+  display: flex;
+  width: 14px;
+  height: 14px;
+  /* The muted gray, half as strong. */
+  color: color-mix(in srgb, var(--color-muted) 50%, var(--color-bg));
+  cursor: default;
+}
+
+.full-cal__note-mark svg {
+  width: 100%;
+  height: 100%;
+  stroke-width: 1.2;
+  stroke-linecap: round;
+}
+
+/* A gray page with white lines. */
+.full-cal__note-mark rect {
+  fill: currentColor;
+  stroke: currentColor;
+}
+
+.full-cal__note-mark path {
+  fill: none;
+  stroke: var(--color-bg);
+}
+
+.full-cal__note-mark:hover {
+  color: var(--color-ink);
+}
+
+/* 평가 view: the day number is a button that jumps to that date. */
+.full-cal__day-num--link {
+  pointer-events: auto;
+  cursor: pointer;
+  font-family: inherit;
+  color: inherit;
+  line-height: inherit;
+  /* A button doesn't stretch like the plain number does — push it right. */
+  margin-left: auto;
+}
+
+.full-cal__day-num--link:hover {
+  text-decoration: underline;
+}
+
+/* Today: a red number. */
+.full-cal__day-num.is-today {
+  font-weight: 700;
+  color: var(--color-red);
+}
+
+
+/* The "평가" (evaluation) mode's per-day BIG 3 list — a plain,
+ * non-positioned grid item placed in the same .full-cal__week grid as
+ * .full-cal__day-bg/.full-cal__day-divider (gridColumn/gridRow set
+ * inline in FullCalendar.tsx), NOT a child of .full-cal__day-bg. A
+ * day-bg made a CSS *positioned* element paints ABOVE any later,
+ * non-positioned sibling regardless of DOM order — with the list
+ * nested inside it that silently hid is-selected-day's own right-hand
+ * .full-cal__day-divider line behind its #fafaf8 background. Staying a
+ * sibling avoids that trap entirely. justify-content: center plus the
+ * padding below is what gives the cell its "gathered in the middle,
+ * with breathing room on every edge" look rather than text jammed
+ * against the day-number row and the cell's own borders. */
+.full-cal__eval-list {
+  /* overflow: hidden (plus .full-cal__week's own) clips anything that
+   * doesn't fit the cell. */
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  /* Only the filled BIG lines, one 19px row each (the event bars' lane
+   * height), at the bottom of the cell (under the event bars) — whether
+   * there's 1 of them or 3. */
+  grid-auto-rows: 19px;
+  align-content: end;
+  /* Left: where an event bar's title starts (its 1px margin + 4px
+   * padding); right: just clear of the column line — the most room for
+   * the title before its "…". */
+  padding: 0 1px 4px 5px;
+  overflow: hidden;
+  /* Only the titles take clicks: the rest is the cell's own (select the
+   * day, drag a new event). */
+  pointer-events: none;
+}
+
+.full-cal__eval-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  /* The event titles' size (.full-cal__event-bar). */
+  font-size: 12px;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* A BIG line's title, which is also its check toggle: struck through
+ * once checked (see .is-done below). */
+.full-cal__eval-title {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-weight: 500;
+  /* The BIG box's red (Big3Box.css). */
+  color: var(--color-red);
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+/* A cut-off title's full text, just above it (see evalTip) — styled like
+ * the sleep tracker's .sleep-track__tip. */
+.full-cal__tip {
+  position: fixed;
+  z-index: 1000;
+  transform: translate(-50%, calc(-100% - 4px));
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--color-ink);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* A NOTE's text: every line, left-aligned, wrapping past 240px. */
+.full-cal__tip--note {
+  max-width: 240px;
+  white-space: pre-wrap;
+  text-align: left;
+  line-height: 1.4;
+}
+
+.full-cal__eval-title.is-done {
+  text-decoration: line-through;
+  /* Faded, as a checked line is in the BIG box. */
+  color: color-mix(in srgb, var(--color-red) 55%, transparent);
+}
+
+.full-cal__eval-title:focus {
+  outline: none;
+}
+
+.full-cal__eval-title:focus-visible {
+  outline: 2px solid var(--color-red);
+  outline-offset: 1px;
+}
+
+/* A dedicated, non-interactive overlay drawn AFTER (later in DOM order
+ * than) every .full-cal__event-bar in this week row, so it always paints
+ * on top of a multi-day event bar's solid background — a plain
+ * border-right on .full-cal__day-bg itself would otherwise be erased by
+ * a later, same-row event bar painting over it. Being transparent except
+ * for its own right border, the bar underneath still shows through
+ * everywhere except this 1px line. */
+.full-cal__day-divider {
+  grid-row: 1 / -1;
+  min-width: 0;
+  min-height: 0;
+  pointer-events: none;
+  border-right: 1px solid var(--color-line-faint);
+}
+
+/* The grid's left edge (Sunday column), matching the right edge. */
+.full-cal__day-divider.is-first {
+  border-left: 1px solid var(--color-line-faint);
+}
+
+/* The selected date (the one loaded in Time Box — see
+ * isRealSelectedDate in FullCalendar.tsx): a red outline around its
+ * cell. Drawn here, on the topmost layer, in place of the cell's own
+ * gray column line, so all four sides read the same and nothing shifts. */
+.full-cal__day-divider.is-selected {
+  /* The red outline stays above the event bars. */
+  z-index: 2;
+  border-left: none;
+  border-right: none;
+  box-shadow: inset 0 0 0 1.5px var(--color-red);
+}
+
+.full-cal__event-bar {
+  min-width: 0;
+  margin: 1px 1px 0 1px;
+  padding: 0 4px;
+  border-radius: 3px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 19px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  /* Dragging a bar (to move it) never highlights its title text. */
+  user-select: none;
+  -webkit-user-select: none;
+  /* The title in a dark shade of the event's own color (red → deep
+   * dark red), Google Calendar style. */
+  color: color-mix(in srgb, var(--event-color) 55%, #000);
+  /* Default state: the event's own color at reduced opacity. Selected
+   * (which also covers an in-progress drag-create, since the new bar is
+   * selected the moment it's created) shows the same color at 100%.
+   * Only the background's alpha differs — no filter/overlay/darker shade. */
+  /* Opaque (the same tint, mixed with the page white) and above the
+   * day dividers, so a bar spanning several days hides the column lines
+   * it crosses. */
+  background: color-mix(in srgb, var(--event-color) 30%, var(--color-bg));
+  z-index: 1;
+}
+
+/* A one-day event, macOS Calendar style: no fill, just a colored
+ * dot at the left of its title (filled in once selected, below). */
+.full-cal__event-bar.is-single-day {
+  position: relative;
+  padding-left: 13px;
+  background: transparent;
+  /* Plain black title; the colored dot at its left carries the color. */
+  color: var(--color-ink);
+}
+
+.full-cal__event-bar.is-single-day::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  transform: translateY(-50%);
+  border-radius: 50%;
+  background: var(--event-color);
+}
+
+.full-cal__event-bar.is-selected,
+.full-cal__event-bar.is-single-day.is-selected {
+  background: var(--event-color);
+  color: #fff;
+}
+
+
+.cal-event-editor {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 50;
+  width: 260px;
+  background: #fff;
+  border: var(--border-thin);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+  padding: 12px;
+}
+
+/* Placed beside its event bar (CalendarEventEditor's own left/top), with
+ * a small arrow on the side facing the bar. Unanchored (no bar found),
+ * it stays centered as above. */
+.cal-event-editor.is-anchored {
+  transform: none;
+}
+
+.cal-event-editor.is-anchored::before {
+  content: "";
+  position: absolute;
+  top: var(--arrow-top);
+  width: 10px;
+  height: 10px;
+  background: #fff;
+  border: var(--border-thin);
+  transform: translateY(-50%) rotate(45deg);
+}
+
+.cal-event-editor.is-right::before {
+  left: -6px;
+  border-top: none;
+  border-right: none;
+}
+
+.cal-event-editor.is-left::before {
+  right: -6px;
+  border-bottom: none;
+  border-left: none;
+}
+
+.cal-event-editor__row1 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cal-event-editor__title {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 700;
+  border: none;
+  outline: none;
+  padding: 4px 2px;
+}
+
+.cal-event-editor__colors {
+  display: flex;
+  gap: 4px;
+}
+
+.cal-event-editor__swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1px solid var(--color-line-soft);
+}
+
+.cal-event-editor__swatch.is-active {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 1px;
+}
+
+.cal-event-editor__row3 {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: var(--border-faint);
+  font-size: 12px;
+  color: var(--color-muted);
+}
+
+.cal-event-editor__date-part {
+  position: relative;
+  cursor: default;
+  user-select: none;
+}
+
+.cal-event-editor__date-part.is-picking {
+  color: var(--color-ink);
+}
+
+/* DatePickerPopover: drops below the double-clicked date. */
+.date-picker {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 60;
+  width: 230px;
+  padding: 10px;
+  background: var(--color-bg);
+  border: var(--border-hair);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+  color: var(--color-ink);
+  font-size: 13px;
+}
+
+.date-picker.is-above {
+  top: auto;
+  bottom: calc(100% + 6px);
+}
+
+.date-picker__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.date-picker__title {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.date-picker__nav button {
+  border: none;
+  background: none;
+  padding: 2px 3px;
+  font-size: 11px;
+  color: var(--color-muted);
+  cursor: pointer;
+}
+
+.date-picker__grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  row-gap: 2px;
+  text-align: center;
+}
+
+.date-picker__weekday {
+  font-weight: 600;
+  padding-bottom: 4px;
+  border-bottom: var(--border-faint);
+  margin-bottom: 2px;
+}
+
+.date-picker__day {
+  border: none;
+  background: none;
+  border-radius: 5px;
+  padding: 3px 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.date-picker__day:hover {
+  background: var(--color-line-faint);
+}
+
+.date-picker__day.is-outside {
+  color: var(--color-line-soft);
+}
+
+.date-picker__day.is-today {
+  color: var(--color-red-deep);
+}
+
+.date-picker__day.is-selected {
+  background: var(--color-panel-bg);
+}
+
+/* 수면: a month as a sleep-tracker sheet (see SleepTracker.tsx). Its
+ * columns (--sleep-cols, set inline): the day, the month's hours, then —
+ * past a 6px gap — the night's length in a gray strip. */
+.sleep-track {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.sleep-track__head {
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: var(--sleep-cols);
+  border-top: var(--border-thin);
+  font-size: 11px;
+  color: var(--color-muted);
+}
+
+/* Until both sleep goals (bedtime and wake-up) are set, the hour row
+ * blinks a light red. */
+.sleep-track__head.is-unset {
+  animation: sleep-goal-unset 1.2s ease-in-out infinite;
+}
+
+@keyframes sleep-goal-unset {
+  0%,
+  100% {
+    background-color: transparent;
+  }
+  50% {
+    background-color: color-mix(in srgb, var(--color-red) 22%, transparent);
+  }
+}
+
+.sleep-track__hour {
+  /* Holds the invisible half-hour spot (.sleep-track__half). */
+  position: relative;
+  text-align: center;
+  padding: 4px 0;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  border-bottom: var(--border-hair);
+}
+
+/* An hour's number, centered on its column's left line (see
+ * SleepTracker) — or, for the last line, on the right one. */
+.sleep-track__hour-num {
+  /* Holds its hover tip (.sleep-track__tip). */
+  position: relative;
+  width: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: var(--color-ink);
+  white-space: nowrap;
+  display: flex;
+  justify-content: center;
+  cursor: pointer;
+}
+
+/* A target hour (see SleepTracker's goals). */
+.sleep-track__hour-num.is-goal {
+  color: var(--color-red);
+  font-weight: 700;
+}
+
+/* A column's half-hour spot: invisible, but clicking the middle of the
+ * column sets (or clears) a goal at :30 (its guide line shows). */
+.sleep-track__half {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 12px;
+  transform: translateX(-50%);
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+
+.sleep-track__hour--end .sleep-track__hour-num {
+  margin-left: 100%;
+}
+
+.sleep-track__count-head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* Small enough that "시간(H)" stays clear of the last hour's number. */
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+  background: var(--color-page-dim);
+}
+
+.sleep-track__rows {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+/* Laid out on the rows' own columns, over them (bars included). */
+.sleep-track__guides {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: var(--sleep-cols);
+  pointer-events: none;
+}
+
+/* A dashed black line. */
+.sleep-track__guide {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 1px dashed var(--color-ink);
+}
+
+.sleep-track__row {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: var(--sleep-cols);
+  cursor: pointer;
+}
+
+.sleep-track__day {
+  position: relative;
+  grid-column: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+  border-bottom: var(--border-faint);
+}
+
+.sleep-track__day.is-today {
+  font-weight: 700;
+  color: var(--color-red);
+}
+
+.sleep-track__line {
+  position: relative;
+  cursor: crosshair;
+  border-bottom: var(--border-faint);
+  border-left: var(--border-hair);
+}
+
+/* The hour grid: a faint line at each hour, as one background per row —
+ * under the bars, which stay solid. */
+.sleep-track__line::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: linear-gradient(to left, var(--color-line-faint) 1px, transparent 1px);
+  background-size: calc(100% / var(--sleep-hours)) 100%;
+}
+
+/* A strip on each hour's line (see SleepTracker), as wide as a bar's
+ * edge handles; under the bars, so their own edges win. */
+.sleep-track__hour-hit {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 10px;
+  cursor: ew-resize;
+}
+
+.sleep-track__bar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  background: var(--color-red);
+}
+
+/* A bar's times ("11PM-7AM"), above it while hovered. */
+.sleep-track__tip {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--color-ink);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.sleep-track__bar:hover .sleep-track__tip,
+.sleep-track__day:hover .sleep-track__tip,
+.sleep-track__hour-num:hover .sleep-track__tip,
+.sleep-track__half:hover .sleep-track__tip {
+  visibility: visible;
+}
+
+
+/* A bar's left / right edge: hover it to drag that end (see SleepTracker). */
+.sleep-track__handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 10px;
+  z-index: 1;
+  cursor: ew-resize;
+}
+
+.sleep-track__handle--bed {
+  left: -5px;
+}
+
+.sleep-track__handle--wake {
+  right: -5px;
+}
+
+/* Mid-drag, the resize cursor stays wherever the pointer goes. */
+.sleep-track.is-dragging,
+.sleep-track.is-dragging * {
+  cursor: ew-resize;
+  user-select: none;
+}
+
+.sleep-track__count {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-red);
+  font-variant-numeric: tabular-nums;
+  background: var(--color-page-dim);
+}
+
+/* The selected day: a red box, like the calendar's — above the bars and
+ * the goal lines. */
+.sleep-track__selected {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 3;
+  box-sizing: border-box;
+  border: 2px solid var(--color-red);
+  pointer-events: none;
+}

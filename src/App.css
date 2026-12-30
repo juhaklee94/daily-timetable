@@ -1,0 +1,233 @@
+.app-grid {
+  position: relative;
+  display: grid;
+  /* Default/fallback only — App.tsx sets this inline on every render
+   * (minmax(0, 1fr) <handle-width> <timeboxWidth>px) so the C panel's live width
+   * always wins; this just matches that width's initial value. */
+  grid-template-columns: minmax(0, 1fr) 6px 340px;
+  /* The window's height, less the shell's margin above and below — so
+   * the gap under the panels matches the one on their other sides. */
+  grid-template-rows: calc(100dvh - 2 * var(--shell-pad, 0px));
+  gap: 0;
+  align-items: stretch;
+}
+
+/* Draggable divider between the B and C panels — grabbing it and moving
+ * left/right resizes the C panel (Time Box); see App.tsx's
+ * handleResizeStart. A thin hairline by default, widening visually on
+ * hover/drag via its own ::after so the hit target (the full 6px column)
+ * stays generous without looking heavy at rest. */
+.app-resize-handle {
+  position: relative;
+  cursor: col-resize;
+  background: transparent;
+  user-select: none;
+  touch-action: none;
+}
+
+.app-resize-handle::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1.5px;
+  transform: translateX(-50%);
+  /* Invisible at rest, per request — only the hover/active rule below
+   * (unchanged) actually draws a visible line, while dragging still
+   * works off the same full 6px hit target either way. */
+  background: transparent;
+}
+
+/* While the Time Box is hidden the handle stays at the right edge — still
+ * invisible until hovered, like always — as a way back (click or drag). */
+.app-resize-handle--collapsed {
+  cursor: pointer;
+}
+
+.app-resize-handle:hover::after,
+.app-resize-handle:active::after {
+  width: 3px;
+  background: var(--color-muted);
+}
+
+/* Rounded panels. Not overflow:hidden (popups inside must be able to
+ * spill out), so the full-size children with their own background below
+ * round their corners to match. */
+.panel {
+  --panel-radius: 12px;
+  background: var(--color-bg);
+  border-radius: var(--panel-radius);
+  height: 100%;
+  min-height: 0;
+}
+
+.panel--c {
+  position: relative;
+  /* No card around the Time Box: its table is the column itself. */
+  background: none;
+  border-radius: 0;
+}
+
+.panel--b {
+  /* The all-day bar's height — fixed at the size it had in a half-screen
+   * window (its old minimum); it doesn't grow with the window. Declared on the panel (not the bar's own stack)
+   * so the date title's ‹ Today › — in Timer AND Calendar mode — places
+   * itself off the same --bar-h. */
+  --bar-h: 16.2px;
+  /* Square corners, like the Time Box beside it. */
+  --panel-radius: 0;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Both are plain (position:static) full-size wrappers — deliberately NOT
+ * position:relative, so
+ * .app-calendar-icon-btn's own position:absolute still anchors to
+ * panel--b itself, exactly as before these wrappers were introduced. */
+.app-timer-mode,
+.app-calendar-mode {
+  border-radius: var(--panel-radius);
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* The Timer view's backdrop: the page color around the panels. */
+.app-timer-mode {
+  background: var(--color-page);
+  /* No visible panel here, so the timer and the current time center on
+   * the MEMO box under them — which stops 10px short of the panel's
+   * right edge (MemoBox.css) — not on the panel. The memo is absolutely
+   * positioned, so this padding doesn't move it. */
+  padding-right: 10px;
+  /* Lets the NEXT box below scale with this panel's width (cqi). */
+  container-type: inline-size;
+}
+
+/* The Calendar view: the same page-color backdrop as the Timer view —
+ * only the calendar/sleep sheet itself stays white. */
+.app-calendar-mode {
+  background: var(--color-page);
+}
+
+.app-calendar-mode .full-cal__weekdays,
+.app-calendar-mode .full-cal__weeks,
+.app-calendar-mode .sleep-track {
+  background: var(--color-bg);
+}
+
+/* The header (date, ‹ Today ›, PLAN/BIG/SLEEP) at exactly the Timer
+ * view's spot: out of .full-cal's 20px padding to the panel's top-left
+ * edge, stopping 10px short on the right like .app-timer-mode's. Above
+ * the month-edge buttons, so the date's left part isn't one of them. */
+.app-calendar-mode .full-cal__header {
+  margin: -20px -10px 10px -20px;
+  position: relative;
+  z-index: 4;
+}
+
+/* ‹ Today › (Timer and Calendar mode alike), under the date. A fixed
+ * size — the size it had at the narrowest window (--bar-h 16.2px); it
+ * doesn't grow with the window. */
+.panel--b .full-cal__nav {
+  font-size: 17.8px;
+  margin-top: calc(var(--bar-h) * 0.25 - 8.8px);
+}
+
+
+
+
+/* Timer mode's current time, centered in the header (App.tsx). */
+.full-cal--title-only .full-cal__header {
+  position: relative;
+}
+
+/* The header is absolutely positioned (right: 0), so .app-timer-mode's
+ * padding-right doesn't reach it: stop it 10px short too, so the current
+ * time centers over the timer and the MEMO box. */
+.app-timer-mode .full-cal--title-only {
+  right: 10px;
+  /* .full-cal's width: 100% would override right. */
+  width: auto;
+  /* The date starts on the MEMO box's left edge (the panel's own edge),
+   * not 20px in — and the right side matches, so the current time stays
+   * centered over the timer. */
+  padding-inline: 0;
+  /* Up to the right panel's top line, level with the NOTE. */
+  padding-top: 0;
+}
+
+/* The day's free note (App.tsx): right of the current time, out to the
+ * same right edge as the MEMO box, level with the date. */
+.app-note {
+  position: absolute;
+  z-index: 2;
+  /* Its first line's top level with the date's and the clock's. */
+  top: -5.5px;
+  /* Against the right edge (the SMALL box's), as wide as its longest
+   * line — but never reaching back past the clock — so every line starts
+   * at the same x. Up to 6 lines tall; longer notes scroll. */
+  right: 10px;
+  field-sizing: content;
+  max-width: calc(50% - 130px);
+  max-height: calc(6 * 13px * 1.4 + 12px); /* 6 lines + padding */
+  box-sizing: border-box;
+  margin: 0;
+  padding: 6px 8px;
+  border: none;
+  background: transparent;
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  resize: none;
+  outline: none;
+}
+
+/* Longer notes still scroll — just without a visible scrollbar. */
+.app-note {
+  scrollbar-width: none;
+}
+
+.app-note::-webkit-scrollbar {
+  display: none;
+}
+
+.app-note::placeholder {
+  color: var(--color-muted);
+  opacity: 0.7;
+}
+
+.app-now-time {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  /* 4px left of center; the digits' top level with the date's. */
+  transform: translate(calc(-50% - 4px), -24px);
+  color: var(--color-ink);
+  font-weight: 800;
+  font-size: 56px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* "AM"/"PM" hangs off the time's right edge without taking up layout
+ * width, so the digits themselves stay centered. */
+.app-now-time__clock {
+  position: relative;
+  display: inline-block;
+}
+
+.app-now-time__ampm {
+  position: absolute;
+  left: 100%;
+  bottom: 0.1em;
+  margin-left: 0.15em;
+  font-size: 0.45em;
+}

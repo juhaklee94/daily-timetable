@@ -1,0 +1,80 @@
+:root {
+  --color-bg: #ffffff;
+  /* The page behind the panels. */
+  --color-page: #f4f4f2;
+  /* A step darker than the page: gray fills inside the white calendar/sleep sheet. */
+  --color-page-dim: #ebebe8;
+  --color-ink: #111111;
+  --color-line: #1a1a1a;
+  --color-line-soft: #cfcfcf;
+  --color-line-faint: #e6e6e6;
+  --color-muted: #8a8a8a;
+  --color-red: #f45c5c;
+  /* Pure red (#ff0000), --color-red's hue at full saturation — today's
+   * date in the date picker (FullCalendar.css). */
+  --color-red-deep: hsl(0 100% 50%);
+  --color-gray-event: #b0b0b0;
+  /* Panel B's own Timer-mode background — kept as a separate variable
+   * from --color-gray-event so it can be a lighter blend of the same base
+   * color (see App.tsx's grayIntensity effect) without changing the Time
+   * Box's own elapsed-time/REST gray. Default here matches that effect's
+   * 50%-toward-white blend of the default #B0B0B0 at rest. */
+  --color-panel-bg: #dfdfdf;
+
+  --border-thin: 1.5px solid var(--color-line);
+  --border-hair: 1px solid var(--color-line-soft);
+  --border-faint: 1px solid var(--color-line-faint);
+
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue",
+    "Apple SD Gothic Neo", "Malgun Gothic", Arial, sans-serif;
+  --font-mono-ish: "SF Pro Rounded", -apple-system, BlinkMacSystemFont, "Helvetica Neue",
+    Arial, sans-serif;
+
+  /* Single source of truth for the clock box's total height (time +
+   * remaining-today line) — the mini all-day dial in the timer panel
+   * matches this exact value so the two line up visually across panels. */
+  --clock-box-height: 110px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--color-page);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+textarea {
+  font-family: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  background: none;
+  border: none;
+}
+
+::selection {
+  background: #ffd7d7;
+}
+
+.app-shell {
+  /* Narrower margin on narrow (tablet-width) windows. The panels' height
+   * (.app-grid) leaves this same margin below them. */
+  --shell-pad: clamp(12px, 3vw, 28px);
+  padding: var(--shell-pad);
+  overflow-x: auto;
+}

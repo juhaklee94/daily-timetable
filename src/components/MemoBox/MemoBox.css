@@ -1,0 +1,150 @@
+/* Bottom-left of the Timer panel, with a thin gray outline. Its left and
+ * bottom edges sit on the panel's own edges — the same line as the
+ * timetable's bottom, and the same margin from the window's left edge as
+ * the timetable has from the right. */
+.memo-box {
+  position: absolute;
+  /* Past the BIG 3 box (Big3Box.css: 150px wide), with a 10px gap. */
+  left: 160px;
+  /* Stretches almost to the panel's right edge. */
+  right: 10px;
+  bottom: 0;
+  z-index: 2;
+  /* 8 cells: 2 columns of 4 rows, filled column by column. 25px rows —
+   * the box's full height is 4 x 25 + its 2px border = 102px, which
+   * TimeTimer.css keeps clear of. */
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: repeat(4, 25px);
+  grid-auto-flow: column;
+  /* The outline, invisible (kept 1px so the box's size stays put). */
+  border: 1px solid transparent;
+  font-size: 15px;
+}
+
+/* A check box, then one line of text; the same thin gray line between
+ * the cells. */
+.memo-box__cell {
+  position: relative;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  border-bottom: 3px solid transparent;
+  /* A light gray fill (--color-line-faint) on each
+   * cell inside its lines — the lines are clear, so the page color
+   * behind shows through them. */
+  background-color: var(--color-line-faint);
+  background-clip: padding-box;
+  color: var(--color-ink);
+  cursor: pointer;
+  user-select: none;
+}
+
+/* The left column's right edge is the line between the columns. */
+.memo-box__cell:nth-child(-n + 4) {
+  border-right: 3px solid transparent;
+}
+
+/* The bottom row sits on the box's own outline. */
+.memo-box__cell:nth-child(4n) {
+  border-bottom: none;
+}
+
+/* The check box: a small square outline, with a check mark when ticked. */
+.memo-box__check {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  padding: 0;
+  /* Clear outline (kept 1.5px so the box's size stays put). */
+  border: 1.5px solid transparent;
+  border-radius: 2px;
+  /* Not the box's gray fill: the page color it always had. */
+  background: var(--color-page);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.memo-box__check svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--color-ink);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The text — or, while editing, the text field in its place. Cut off with
+ * "…" when it doesn't fit. */
+.memo-box__text {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* A selected cell's text field, before any typing: no caret, and clicks
+ * go through to the cell (select / drag / double-click). */
+.memo-box__text.is-armed {
+  caret-color: transparent;
+  pointer-events: none;
+}
+
+.memo-box__text::placeholder {
+  color: var(--color-muted);
+  opacity: 0.7;
+}
+
+/* Sliding to show its hidden rest (MemoBox.tsx): no "…" meanwhile. */
+.memo-box__text.is-sliding {
+  text-overflow: clip;
+}
+
+/* Checked off: the text goes gray and is struck through. */
+.memo-box__cell.is-checked {
+  color: var(--color-muted);
+}
+
+.memo-box__cell.is-checked .memo-box__text {
+  text-decoration: line-through;
+}
+
+.memo-box:focus {
+  outline: none;
+}
+
+/* Selected — the same tint as a selected timetable cell. */
+.memo-box__cell.is-selected {
+  /* Layered over the cell's own gray, not in place of it. */
+  background-image: linear-gradient(rgba(0, 0, 0, 0.05), rgba(0, 0, 0, 0.05));
+}
+
+/* While dragging: where the selected cells would land... */
+.memo-box__cell.is-drop {
+  box-shadow: inset 0 0 0 1px var(--color-muted);
+}
+
+/* ...or, when they can't (off the grid), the selected cells themselves
+ * stay as they are. */
+.memo-box__cell.is-blocked {
+  opacity: 0.5;
+}
+
+/* "SMALL" (or "BIG"), while it's empty. */
+.memo-box__placeholder {
+  color: var(--color-muted);
+  opacity: 0.7;
+}

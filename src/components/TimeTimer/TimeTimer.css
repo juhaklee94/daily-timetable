@@ -1,0 +1,260 @@
+.time-timer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 100%;
+  width: 100%;
+  /* The top clears the current time over it (App.tsx's .app-now-time,
+   * whose bottom sits ~52px down), so the dial only grows up to there.
+   * The bottom matches it, so the dial is centered top-to-bottom in the
+   * panel. */
+  padding: 60px 20px;
+  min-height: 0;
+  /* Named, for the past-day list's wide/narrow switch (below). */
+  container: time-timer / size;
+}
+
+/* MEMO shown (MemoBox renders just before this, see App.tsx): keep the
+ * bottom clear of it — its 4 rows of 25px + its border — plus a small gap, and the top the same, so the
+ * dial stays centered in the panel and shrinks (in a wide window) to fit
+ * between the two instead of running under the memo. */
+.memo-box ~ .time-timer {
+  padding-block: calc(4 * 25px + 2px + 10px);
+  /* The top clears the date + ‹ Today › header (~36px) by the same
+   * 10px, so the dial sits midway between the header and the boxes. */
+  padding-top: 46px;
+}
+
+.time-timer__dial-area {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  position: relative;
+  /* Lets the 1H row (.time-timer__overflow) find the dial's actual (square) size:
+   * min(100cqw, 100cqh). */
+  container-type: size;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* flex-basis 0 (not "auto") means the flex algorithm gives this its size
+ * directly via grow-distribution — a definite value, not a percentage
+ * resolved against a possibly-ambiguous ancestor height. aspect-ratio then
+ * derives the width from that height. This is what makes sizing reliable:
+ * the main dial always gets the entire dial-area (queued small dials are
+ * absolutely positioned on top of it — see .time-timer__overflow — so
+ * their presence never shrinks it). position:relative anchors the
+ * overflow group to THIS square box specifically — not the (possibly much
+ * wider, non-square) dial-area around it — which is what keeps the small
+ * dials snug in the circle's own corner instead of spreading out across
+ * unrelated empty space beside it.
+ *
+ * Deliberately no explicit `width` here — only `max-width` as a ceiling.
+ * With BOTH width and height set to definite values (e.g. width:100% +
+ * this flex-computed height), aspect-ratio is ignored per spec whenever
+ * they conflict, letting the box render as a non-square rectangle instead
+ * of a true square. That's exactly what happened whenever the panel got
+ * wider (e.g. collapsing the left panel): the box stretched wider than it
+ * was tall, and the small-timer overlay's percentage sizing (which
+ * assumes a square box) ended up clipped. Leaving width unset lets the
+ * browser derive it purely from aspect-ratio against the one definite
+ * dimension (height), which is what actually keeps this square at any
+ * panel width. */
+.time-timer__main-wrap {
+  flex: 1 1 0%;
+  min-height: 0;
+  max-width: 100%;
+  aspect-ratio: 1;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+/* NOTE: a CSS-based crosshair (::before/::after) used to be drawn here
+ * too, matching the mini dial's old one — removed for the same reason:
+ * it spanned ~84% of the box, cutting through the dial's own center,
+ * and duplicated what TimerDial's own major ticks (showTicks) already
+ * draw correctly, confined to a narrow band around the ring radius
+ * (majorTickInner/Outer in TimerDial.tsx) — never reaching the center. */
+
+/* Queued full hours ("1H" circles): a centered row inside the dial,
+ * under the remaining time (where the dots sit in a page indicator).
+ * Absolutely positioned, so they never shrink the main dial, and sized
+ * off the drawn dial (min(100cqw, 100cqh) of .time-timer__dial-area). */
+.time-timer__overflow {
+  position: absolute;
+  /* --one-h-y (set inline, see TimerDial's oneHourRowOffset): midway
+   * between the countdown and the ring hole's bottom edge. */
+  top: calc(50% + var(--one-h-y) * min(100cqw, 100cqh));
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  /* --one-h-scale (TimerDial's oneHourRowScale): shrinks a long row to
+   * fit inside the ring's middle. */
+  gap: calc(0.01728 * var(--one-h-scale, 1) * min(100cqw, 100cqh));
+  pointer-events: none;
+}
+
+.time-timer__small-wrap {
+  /* 0.064 x 1.2 (see .time-timer__overflow). */
+  width: calc(0.0768 * var(--one-h-scale, 1) * min(100cqw, 100cqh));
+  aspect-ratio: 1;
+  container-type: size;
+  /* Hoverable (the row itself isn't) — see the tip below. */
+  pointer-events: auto;
+}
+
+/* The whole time left, just above the row while it's hovered — styled
+ * like the calendar's .full-cal__tip. */
+.time-timer__overflow-tip {
+  display: none;
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--color-ink);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.time-timer__overflow:hover .time-timer__overflow-tip {
+  display: block;
+}
+
+/* A queued full-hour block — a plain solid circle (no tick marks/dial
+ * face at all) with "1H", replacing the old tick-marked TimerDial for
+ * this case, per the latest design request. font-size in cqw scales
+ * against .time-timer__small-wrap's own container size (set above). */
+.time-timer__small-hour {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-weight: 700;
+  font-size: 42cqw;
+}
+
+/* Inline title-rename input overlay, shown in place of the SVG center
+ * text while editing (double-click on the center title to trigger).
+ * top:45.5% mirrors TimerDial's own centerText y position when a
+ * subLabel is present (cy - size*0.045, as a % of the square box). */
+/* The title editor sits exactly where the center title is drawn (inside
+ * the dial's SVG, see TimerDial's centerEdit) and looks just like it — no
+ * box, no border, same size and weight — so only the caret shows. */
+.time-timer__center-edit-box {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+}
+
+/* The dial's text (title, remaining time, numbers) can't be drag-selected
+ * — only the title's editor (double-click) takes a text selection. */
+.time-timer__main-wrap svg {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.time-timer__center-edit {
+  user-select: text;
+  -webkit-user-select: text;
+  width: 100%;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font: inherit;
+  font-size: 1em;
+  font-weight: 800;
+  line-height: 1;
+  text-align: center;
+  color: var(--color-ink);
+  caret-color: var(--color-ink);
+}
+
+/* A past day's "Top 3" ranking (see PastTopList.tsx), sized
+ * off the dial area (cqmin) so it scales with the panel. */
+.past-top {
+  margin: auto 0;
+  width: min(100%, 120cqmin);
+  padding: 0 4cqmin;
+  box-sizing: border-box;
+  color: var(--color-ink);
+}
+
+.past-top__heading {
+  font-size: clamp(13px, 4.2cqmin, 24px);
+  line-height: 1.3;
+  font-weight: 700;
+  margin-bottom: 3cqmin;
+}
+
+.past-top__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.past-top__item {
+  padding: 4.5cqmin 1cqmin;
+}
+
+.past-top__main {
+  display: flex;
+  align-items: center;
+  gap: 4cqmin;
+}
+
+.past-top__item + .past-top__item {
+  border-top: 1px solid var(--color-line-soft);
+}
+
+/* Fixed line heights and a fixed-width rank, so a row's size never
+ * depends on what's in it (Korean, Latin or nothing draw with different
+ * font metrics) — otherwise the centered list shifts a little day to day. */
+.past-top__rank,
+.past-top__title,
+.past-top__time {
+  height: 1.3em;
+  line-height: 1.3em;
+}
+
+.past-top__rank {
+  flex: none;
+  width: 1.4em;
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(14px, 4.5cqmin, 26px);
+  font-weight: 700;
+  color: var(--color-muted);
+}
+
+.past-top__title--big {
+  color: var(--color-red);
+}
+
+.past-top__title {
+  flex: 1;
+  min-width: 0;
+  font-size: clamp(20px, 7.5cqmin, 44px);
+  font-weight: 800;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.past-top__time {
+  flex: none;
+  font-size: clamp(14px, 5cqmin, 30px);
+  font-weight: 800;
+}

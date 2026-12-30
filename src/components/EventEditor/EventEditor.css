@@ -1,0 +1,320 @@
+.event-editor {
+  position: fixed;
+  z-index: 100;
+  width: 260px;
+  background: #fff;
+  border: var(--border-thin);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Title + BIG share this top row per the latest request — the title
+ * input shrinks (flex:1, min-width:0 so it can actually shrink below its
+ * content size) to make room for BIG beside it, rather than BIG living
+ * on the 시간 row below. */
+.event-editor__title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.event-editor__title {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  border-bottom: var(--border-hair);
+  font-size: 15px;
+  font-weight: 700;
+  padding: 4px 2px;
+  outline: none;
+}
+
+.event-editor__time-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.event-editor__time-field-label {
+  color: var(--color-muted);
+  flex-shrink: 0;
+}
+
+.event-editor__time-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.event-editor__time-sep {
+  color: var(--color-muted);
+}
+
+/* A native <select> styled as a bordered "button" — same treatment as
+ * the Time Box settings popup's own 시작/종료 dropdowns (see
+ * Timetable.css's .timetable__time-select), keeping the browser's native
+ * dropdown/list behavior intact. */
+.event-editor__time-select {
+  min-width: 64px;
+  text-align: center;
+  border: var(--border-hair);
+  border-radius: 8px;
+  padding: 4px 6px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  background: #fff;
+  color: var(--color-ink);
+}
+
+/* The short list a time dropdown opens (TimeSelect). */
+.event-editor__time-pick {
+  position: relative;
+}
+
+.event-editor__time-list {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 10;
+  /* Its height is the rows alone, the border outside them. */
+  box-sizing: content-box;
+  overflow-y: auto;
+  border: var(--border-hair);
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+}
+
+.event-editor__time-option {
+  display: block;
+  width: 100%;
+  padding: 0;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-ink);
+}
+
+.event-editor__time-option:hover {
+  background: rgba(0, 0, 0, 0.05);
+}
+
+.event-editor__time-option.is-active {
+  background: var(--color-ink);
+  color: #fff;
+}
+
+.event-editor__big-toggle {
+  border: var(--border-hair);
+  padding: 5px 14px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--color-muted);
+  background: #fff;
+  flex-shrink: 0;
+}
+
+.event-editor__big-toggle.is-active {
+  color: #fff;
+  background: var(--color-red);
+  border-color: var(--color-red);
+}
+
+/* As narrow as the color button beside it: just an icon, "일정 제외"
+ * showing on hover. The 12px font stays so its line, and height, are
+ * as before. */
+.event-editor__exclude-toggle {
+  position: relative;
+  border: var(--border-hair);
+  width: 18px;
+  padding: 5px 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--color-muted);
+  background: #fff;
+  flex-shrink: 0;
+}
+
+/* Half the row's 8px gap between the 글자색 and 일정 제외 buttons. */
+.color-picker + .event-editor__exclude-toggle {
+  margin-left: -4px;
+}
+
+/* The tag line: underlined like the title. While empty, the tags used
+ * before sit in it left to right, each like the tag box it makes in the
+ * Time Box (Timetable.css); the input takes the rest of the line. */
+.event-editor__tag-field {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 0;
+  border-bottom: var(--border-hair);
+  cursor: text;
+}
+
+.event-editor__tag-choice {
+  padding: 1px 5px;
+  border: 1px solid var(--color-line-soft);
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.3;
+  cursor: pointer;
+}
+
+.event-editor__tag-choice:hover {
+  border-color: var(--color-ink);
+}
+
+/* The event's own tag (it has one): filled black, white text. */
+.event-editor__tag-choice.is-current {
+  background: var(--color-ink);
+  border-color: var(--color-ink);
+  color: #fff;
+}
+
+.event-editor__tag-input {
+  flex: 1;
+  min-width: 40px;
+  border: none;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 1px 2px;
+  outline: none;
+}
+
+.event-editor__exclude-icon {
+  width: 10px;
+  height: 10px;
+  vertical-align: middle;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+}
+
+/* Hover labels over the 글자색 and 일정 제외 buttons (data-tip). */
+.color-picker__toggle[aria-expanded="false"]:hover::after,
+.event-editor__exclude-toggle:hover::after {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: calc(100% + 2px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 30;
+  padding: 2px 6px;
+  border-radius: 3px;
+  background: var(--color-ink);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 400;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.event-editor__exclude-toggle.is-active {
+  color: #fff;
+  background: var(--color-gray-event);
+  border-color: var(--color-gray-event);
+}
+
+/* 글자색: a small swatch + chevron button (TextColorPicker), its palette
+ * a narrow column dropping down under it. */
+.color-picker {
+  position: relative;
+  flex-shrink: 0;
+  /* As tall as the 제외 button beside it. */
+  align-self: stretch;
+  display: flex;
+}
+
+/* Vertical: the color square on top, the ▾ under it. Same width as the
+ * 일정 제외 button. */
+.color-picker__toggle {
+  position: relative;
+  width: 18px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 0 3px;
+  border: var(--border-hair);
+  border-radius: 3px;
+  background: #fff;
+}
+
+.color-picker__toggle-swatch {
+  width: 10px;
+  height: 10px;
+  border: 1px solid var(--color-line-soft);
+  box-sizing: border-box;
+}
+
+.color-picker__chevron {
+  width: 6px;
+  height: 4px;
+  fill: none;
+  stroke: var(--color-muted);
+  stroke-width: 1.5;
+}
+
+.color-picker__popover {
+  position: absolute;
+  top: calc(100% + 3px);
+  left: 50%;
+  z-index: 20;
+  transform: translateX(-50%);
+  padding: 4px;
+  border: var(--border-hair);
+  border-radius: 4px;
+  background: #fff;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.14);
+}
+
+.color-picker__grid {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.color-picker__swatch {
+  display: block;
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  border-radius: 2px;
+  box-sizing: border-box;
+}
+
+.color-picker__swatch.is-active {
+  box-shadow:
+    0 0 0 1px #fff,
+    0 0 0 2px #2cc4d8;
+}
+
+/* The multi-event tag popup's "태그 삭제" (Timetable.tsx). */
+.event-editor__tag-clear {
+  align-self: flex-end;
+  padding: 2px 8px;
+  border: 1px solid var(--color-line-soft);
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.event-editor__tag-clear:hover {
+  border-color: var(--color-ink);
+}

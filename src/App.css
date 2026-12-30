@@ -231,3 +231,18 @@
   margin-left: 0.15em;
   font-size: 0.45em;
 }
+
+/* A phone held upright: no room beside the timer for the Time Box, so
+ * it's left out (and its resize handle with it) — the timer, BIG and
+ * SMALL take the whole width. Held sideways, the usual layout. The
+ * !important beats the columns App.tsx sets inline. */
+@media (orientation: portrait) and (max-width: 600px) {
+  .app-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .app-resize-handle,
+  .panel--c {
+    display: none !important;
+  }
+}

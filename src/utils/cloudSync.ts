@@ -16,6 +16,7 @@ const SYNCED_PREFIX = "dtb:";
  * localStorage so edits made offline still go up later. */
 const PENDING_KEY = "dtbsync:pending";
 const FLUSH_DELAY_MS = 800;
+const START_WAIT_MS = 3000;
 
 export const isSyncedKey = (key: string) =>
   key.startsWith(SYNCED_PREFIX) && key !== "dtb:timeboxFullWidth";
@@ -134,11 +135,12 @@ export async function pull(): Promise<boolean> {
  * the connection returns). */
 export async function startSync(id: string): Promise<void> {
   userId = id;
-  try {
-    await pull();
-  } catch {
-    // Offline: start from this device's copy; it syncs later.
-  }
+  // Waits for the cloud at most START_WAIT_MS (the client retries a
+  // failed request for a while): offline or slow, the app opens on this
+  // device's copy, and a late answer that changed something reloads it.
+  const first = pull().catch(() => false);
+  const inTime = await Promise.race([first, new Promise<null>((r) => setTimeout(() => r(null), START_WAIT_MS))]);
+  if (inTime === null) void first.then((changed) => changed && window.location.reload());
   const refresh = async () => {
     if (document.visibilityState !== "visible") return;
     try {

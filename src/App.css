@@ -241,7 +241,10 @@
 @media (orientation: portrait) and (max-width: 600px) {
   .app-shell {
     --pad-top: max(8px, env(safe-area-inset-top));
-    --pad-bottom: max(8px, env(safe-area-inset-bottom));
+    /* None: the Time Box strip runs down to the screen's bottom edge
+     * (under the home bar); the height this frees goes to the dial's
+     * gaps above and below. */
+    --pad-bottom: 0px;
     /* The Time Box strip's height: 7 hours of about 32px. */
     --strip: 228px;
     padding: var(--pad-top) 8px var(--pad-bottom);

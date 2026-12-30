@@ -270,30 +270,25 @@
   pointer-events: none;
 }
 
-/* More hours above / below the ones in view: a small ▲ / ▼ on a fade at
- * that edge. */
+/* More hours above / below the ones in view: a thin shadow along that
+ * edge, as if the rows go on under it — too thin to cover any text. */
 .timetable__more {
   position: absolute;
-  left: var(--hour-col);
+  left: 0;
   right: 0;
   z-index: 5;
-  height: 16px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 10px;
-  color: color-mix(in srgb, var(--color-ink) 60%, transparent);
+  height: 5px;
   pointer-events: none;
 }
 
 .timetable__more--above {
   top: 0;
-  background: linear-gradient(to bottom, var(--color-bg), transparent);
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--color-ink) 30%, transparent), transparent);
 }
 
 .timetable__more--below {
   bottom: 0;
-  background: linear-gradient(to top, var(--color-bg), transparent);
+  background: linear-gradient(to top, color-mix(in srgb, var(--color-ink) 30%, transparent), transparent);
 }
 
 .timetable__rows {

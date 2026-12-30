@@ -276,18 +276,26 @@
     padding-right: 0;
   }
 
-  /* The date (+ ‹ Today ›) and the clock side by side, centered over the
-   * dial, right of the BIG / SMALL column. */
+  /* One row over the dial, right of the BIG / SMALL column: the date
+   * (+ ‹ Today ›) at its left, the clock in its exact middle (over the
+   * dial's), the note at its right (.app-note) — all on the row's middle
+   * line. */
   .app-timer-mode .full-cal--title-only {
     left: calc(var(--side) + var(--gap));
     right: 0;
   }
 
   .app-timer-mode .full-cal--title-only .full-cal__header {
-    display: flex;
-    justify-content: center;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
     align-items: center;
-    gap: 14px;
+    height: 36px;
+    min-height: 0;
+    margin: 0;
+  }
+
+  .app-timer-mode .full-cal--title-only .full-cal__title-group {
+    justify-self: start;
   }
 
   .app-timer-mode .full-cal__title {
@@ -311,9 +319,11 @@
     margin-left: 3px;
   }
 
-  /* The note at the row's right end: up to 2 small lines. */
+  /* The note at the row's right end: up to 2 small lines, centered on
+   * the row's middle line. */
   .app-note {
-    top: 0;
+    top: 18px;
+    transform: translateY(-50%);
     left: auto;
     right: 0;
     width: 80px;

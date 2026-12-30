@@ -541,7 +541,7 @@ export function Timetable({
     : undefined;
   const centerRow = showNowLine ? Math.min(rows.length - 1, Math.floor((nowExt - rangeStart) / 60)) : 0;
   const rowsWindowRef = useRef<HTMLDivElement>(null);
-  // Hours out of view above / below: shown as a ▲ / ▼ at that edge.
+  // Hours out of view above / below: a thin shadow along that edge.
   const [moreHours, setMoreHours] = useState({ above: false, below: false });
   const updateMoreHours = useCallback(() => {
     const el = rowsWindowRef.current;
@@ -1544,8 +1544,8 @@ export function Timetable({
           )}
         </div>
         </div>
-        {windowRows && moreHours.above && <div className="timetable__more timetable__more--above" aria-hidden="true">▲</div>}
-        {windowRows && moreHours.below && <div className="timetable__more timetable__more--below" aria-hidden="true">▼</div>}
+        {windowRows && moreHours.above && <div className="timetable__more timetable__more--above" aria-hidden="true" />}
+        {windowRows && moreHours.below && <div className="timetable__more timetable__more--below" aria-hidden="true" />}
         </div>
       </div>
 

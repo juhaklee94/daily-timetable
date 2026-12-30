@@ -93,8 +93,13 @@ function loadFullWidth(): number | null {
  * (App.css) — a half-width Time Box showing 11 hours around now. */
 const PHONE_LANDSCAPE = "(orientation: landscape) and (max-height: 500px)";
 const PHONE_TIMEBOX_WIDTH = 170;
-const PHONE_VISIBLE_HOURS = 11;
+/** Held upright (390 x 844): the Time Box is a strip under the dial. */
+const PHONE_PORTRAIT = "(orientation: portrait) and (max-width: 600px)";
 const isPhoneLandscape = () => window.matchMedia?.(PHONE_LANDSCAPE).matches ?? false;
+/** How many hours the phone's display-only Time Box shows, or undefined
+ * off a phone (the whole day, editable). */
+const phoneVisibleHours = () =>
+  isPhoneLandscape() ? 11 : window.matchMedia?.(PHONE_PORTRAIT).matches ? 7 : undefined;
 
 function widthForWindow(): number {
   if (isPhoneLandscape()) return PHONE_TIMEBOX_WIDTH;
@@ -115,7 +120,7 @@ function App() {
   // always derived from it, never stored separately.
   const [timeboxRawWidth, setTimeboxRawWidth] = useState(widthForWindow);
   // Turning the phone re-lays the page out (see the resize listener below).
-  const [phoneLandscape, setPhoneLandscape] = useState(isPhoneLandscape);
+  const [visibleHours, setVisibleHours] = useState(phoneVisibleHours);
   // The Time Box panel put away (see the corner ┛ buttons).
   const [timeboxHidden, setTimeboxHidden] = useState(false);
 
@@ -138,7 +143,7 @@ function App() {
     const onResize = () => {
       const w = widthForWindow();
       setTimeboxRawWidth(w);
-      setPhoneLandscape(isPhoneLandscape());
+      setVisibleHours(phoneVisibleHours());
     };
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
@@ -469,7 +474,7 @@ function App() {
           <Timetable
             day={day}
             settings={effectiveSettings}
-            visibleHours={phoneLandscape ? PHONE_VISIBLE_HOURS : undefined}
+            visibleHours={visibleHours}
             onSettingsChange={updateDaySettings}
             onApplySettingsToAll={applySettingsAsDefault}
             eventColorIntensity={globalSettings.eventColorIntensity}

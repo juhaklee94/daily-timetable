@@ -867,10 +867,9 @@ export function FullCalendar({
                         e.stopPropagation();
                       }}
                     >
-                      {/* The title in the event's first piece only — a
-                        * piece continuing it into the next week keeps its
-                        * height with a blank. */}
-                      {p.clipStart === p.event.startDate ? p.event.title || "New event" : "\u00a0"}
+                      {/* The title on every piece, so a piece continuing
+                        * into the next week still says what it is. */}
+                      {p.event.title || "New event"}
                     </div>
                   ))}
 
